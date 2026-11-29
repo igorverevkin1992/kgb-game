@@ -15,7 +15,7 @@ var storage = null
 ## Отладка: стол как в акте N (на сам движок не влияет).
 var debug_act := 0
 const DEFAULT_SETTINGS := {"text_scale": 1.0, "instant_text": false, "crt": true, "vol_master": 80, "vol_sfx": 80, "vol_ambient": 50, "telemetry": true,
-	"tutorial": true, "tutorial_ack": [], "help_seen": []}
+	"tutorial": true, "tutorial_ack": [], "help_seen": [], "author": false}
 const VOLUME_STEPS := [0, 25, 50, 80, 100]
 var settings := DEFAULT_SETTINGS.duplicate(true)
 ## Звук стола (нет в консольных инструментах).
@@ -28,6 +28,11 @@ var telemetry: Telemetry = null
 ## Короткое уведомление поверх стола (например, «отметка записана»): текст и момент показа.
 var notice := ""
 var notice_at := 0
+
+## Режим правки текстов: открытая правка {shown, candidates, idx}, черновик текста и заметки.
+var author_edit := {}
+var author_draft := ""
+var author_note := ""
 
 ## Главное меню: открыто ли и какой пункт справа ("", new, load, settings, about).
 var menu_open := false
@@ -107,6 +112,7 @@ func _ready() -> void:
 		if a.begins_with("--act="):
 			debug_act = clampi(int(a.trim_prefix("--act=")), 1, 4)
 	_load_settings()
+	_prepare_author()
 	sound.start_ambient()
 	if args.has("--new"):
 		new_game(false)  # отладка: сразу за стол
@@ -153,6 +159,8 @@ func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	settings = DEFAULT_SETTINGS.duplicate(true)
 	menu_open = false
 	menu_page = ""
+	author_edit = {}
+	T.track = false
 	settings.instant_text = true
 	settings.tutorial = false  # старые сценарии без обучения; сценарии обучения включают его сами
 	settings.telemetry = false  # тесты не пишут журнал плейтеста
@@ -417,6 +425,60 @@ func menu_load(slot: String) -> void:
 	changed.emit()
 
 
+# ——— Режим правки текстов ———
+
+## Правки автора применяются всегда (если есть); пометки источников — когда режим включён.
+func _prepare_author() -> void:
+	AuthorMode.load_edits()
+	if settings.get("author", false) or not AuthorMode.edits.is_empty():
+		AuthorMode.prepare(content)
+	T.track = settings.get("author", false)
+
+
+func author_open(shown: String) -> void:
+	author_edit = {"shown": shown, "candidates": AuthorMode.find(shown), "idx": 0}
+	_author_load_draft()
+	changed.emit()
+
+
+func author_pick(i: int) -> void:
+	author_edit.idx = i
+	_author_load_draft()
+	changed.emit()
+
+
+func _author_load_draft() -> void:
+	var c: Array = author_edit.get("candidates", [])
+	if c.is_empty():
+		author_draft = ""
+		author_note = ""
+		return
+	var src: String = c[int(author_edit.idx)]
+	author_draft = AuthorMode.current(src)
+	author_note = String(AuthorMode.edits.get(src, {}).get("note", ""))
+
+
+func author_save() -> void:
+	var src: String = author_edit.candidates[int(author_edit.idx)]
+	if not AuthorMode.missing_placeholders(src, author_draft).is_empty() or not AuthorMode.missing_chunks(src, author_draft, content).is_empty():
+		changed.emit()
+		return
+	AuthorMode.save(src, author_draft, author_note)
+	author_edit = {}
+	show_notice(T.t("author.saved"))
+
+
+func author_revert() -> void:
+	AuthorMode.revert(author_edit.candidates[int(author_edit.idx)])
+	author_edit = {}
+	show_notice(T.t("author.reverted"))
+
+
+func author_close() -> void:
+	author_edit = {}
+	changed.emit()
+
+
 ## Служебная папка сразу на вкладке сохранений (кнопка «Сохранить игру» на календаре).
 func open_saves() -> void:
 	Overlays.service_tab = "saves"
@@ -456,6 +518,8 @@ func show_notice(text: String) -> void:
 
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
+	if key == "author":
+		_prepare_author()
 	if key == "telemetry" and telemetry != null:
 		telemetry.enabled = bool(value)
 	storage.write(SETTINGS_SLOT, JSON.stringify(settings))
@@ -764,6 +828,7 @@ func _load_settings() -> void:
 		settings.crt = r.data.get("crt", true) == true
 		settings.telemetry = r.data.get("telemetry", true) == true
 		settings.tutorial = r.data.get("tutorial", true) == true
+		settings.author = r.data.get("author", false) == true
 		for k in ["tutorial_ack", "help_seen"]:
 			var list = r.data.get(k, [])
 			settings[k] = (list as Array).filter(func(x): return typeof(x) == TYPE_STRING) if typeof(list) == TYPE_ARRAY else []

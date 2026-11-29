@@ -216,6 +216,12 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   (`any_act`), в финале — флаг `family_close` / `family_kept` / `family_lost` (листы
   `arc_fate_home*`, строки итога, условие «Чистого триумфа»). Поле `family` есть и у эффектов
   решений и разговоров. UI — блок ответа под письмом (`DocumentView.reply_block`).
+- Режим правки текстов (для автора во время плейтеста): настройка `author`, Ctrl+щелчок —
+  `ui/author_mode.gd` (пометка источника `_src` = «<id>|<путь поля>» или `i18n:<ключ>`,
+  `T.track`/`T.seen` — что откуда показано, правки и заметки в `user://author/edits.json`,
+  применяются при запуске; защита подстановок и фрагментов-сведений), окно — `ui/author_view.gd`.
+  Пользователь присылает edits.json → `python3 tools/apply-edits.py <файл>` (тексты в content/ и
+  ru.json, заметки в `docs/author-notes.md`) → validate, тесты, `tools/bible.py`, коммит.
 
 ## Договорённости
 - Пользователь немного программировал. Объясняй ключевые решения коротко и по-русски.

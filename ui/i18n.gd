@@ -5,6 +5,9 @@ class_name T
 static var _dict := {}
 static var _en := {}
 static var lang := "ru"
+## Режим правки текстов: что откуда показано на экране (нормализованный текст → источник).
+static var track := false
+static var seen := {}
 
 
 static func _load() -> void:
@@ -22,7 +25,20 @@ static func t(key: String, params := {}) -> String:
 		tpl = _dict.get(key, key)
 	for k in params:
 		tpl = tpl.replace("{%s}" % k, str(params[k]))
+	if track:
+		seen[AuthorMode.norm(tpl)] = "i18n:" + key
 	return tpl
+
+
+## Строка интерфейса без подстановок и её правка (режим правки текстов).
+static func raw(key: String) -> String:
+	_load()
+	return String(_dict.get(key, ""))
+
+
+static func set_raw(key: String, text: String) -> void:
+	_load()
+	_dict[key] = text
 
 
 static func keys() -> Array:
@@ -36,4 +52,7 @@ static func loc(text: Variant) -> String:
 		return str(text)
 	if lang == "en" and String(text.get("en", "")) != "":
 		return text.en
-	return text.get("ru", "")
+	var out: String = text.get("ru", "")
+	if track and text.has("_src"):
+		seen[AuthorMode.norm(out)] = text._src
+	return out

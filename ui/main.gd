@@ -21,6 +21,8 @@ func _render() -> void:
 	add_child(DeskView.build())
 	if Game.menu_open:
 		add_child(MainMenu.build())
+		if not Game.author_edit.is_empty():
+			add_child(AuthorView.editor())
 		if Game.settings.get("crt", true):
 			add_child(_crt())
 		if not scrolls.is_empty():
@@ -48,6 +50,10 @@ func _render() -> void:
 			add_child(TutorialView.note(step))
 			if step.highlight != "":
 				_highlight.call_deferred(step.highlight)
+	if Game.settings.get("author", false):
+		add_child(AuthorView.badge())
+	if not Game.author_edit.is_empty():
+		add_child(AuthorView.editor())
 	if Game.notice != "" and Time.get_ticks_msec() - Game.notice_at < 2500:
 		add_child(_notice())
 	if Game.settings.get("crt", true):
@@ -129,6 +135,15 @@ func _crt() -> Control:
 	return r
 
 
+## Режим правки текстов: Ctrl+щелчок по любому тексту — раньше, чем щелчок дойдёт до кнопки.
+func _input(event: InputEvent) -> void:
+	if not Game.settings.get("author", false) or not Game.author_edit.is_empty():
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and event.ctrl_pressed:
+		Game.author_open(AuthorMode.text_at(self, event.position))
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
@@ -137,6 +152,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == KEY_F8:
 		Game.mark_stuck()
 		get_viewport().set_input_as_handled()
+		return
+	if not Game.author_edit.is_empty():
+		if key == KEY_ESCAPE:
+			Game.author_close()
+			get_viewport().set_input_as_handled()
 		return
 	if Game.menu_open:
 		# В меню: Esc закрывает открытый пункт; клавиши модулей не действуют.
