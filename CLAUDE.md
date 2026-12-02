@@ -94,7 +94,9 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   - `telemetry.gd` — журнал плейтеста (`Game.telemetry`, user://telemetry/session-*.jsonl, только
     локально; F8 — «застрял здесь»), сводка — `engine/telemetry_summary.gd`;
   - `sound_bank.gd` — звук стола (`Game.sound`, `Game.sfx(имя)`): шины SFX и Ambient, процедурные
-    заглушки, замена файлом `assets/sfx/<имя>.ogg`; `crt.gdshader` — ЭЛТ-эффект (настройка `crt`).
+    заглушки, замена файлом `assets/sfx/<имя>.ogg`; `crt.gdshader` — ЭЛТ-эффект (настройка `crt`); реализм (этап 1): фотофактуры CC0 `assets/textures/`
+    (`Style.surface`), свет лампы `light.gdshader` (кабинет — `z_index -1`, ярлыки и счётчики — над светом),
+    тени `shadow.gdshader` (`Style.shadow_for`), бумага `paper.gdshader` (`Style.paper`).
     Перечень ассетов — `docs/assets.md`;
   - `style.gd` — палитра, шрифты PT (кириллица + латинский запасной файл), фабрики элементов;
     `Style.fs()` применяет масштаб текста 100–130 %. `i18n.gd` (`T.t`, `T.loc`), `fmt.gd` (суммы,

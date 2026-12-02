@@ -21,16 +21,27 @@ static func build() -> Control:
 	room.name = "room"
 	room.set_anchors_preset(Control.PRESET_FULL_RECT)
 	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room.add_child(Style.gradient(Style.WALL, Style.WALL_DARK, Rect2(0, 0, 1600, 300)))
-	room.add_child(Style.gradient(Style.VENEER_LIGHT, Style.VENEER_DARK, Rect2(0, 300, 1600, 600)))
-	room.add_child(Style.rect(Color("#6b4f35"), Rect2(0, 300, 1600, 6)))
+	# Кабинет рисуется на слой ниже: ярлыки и счётчики предметов (z_index 1) выходят над светом
+	# лампы и остаются читаемыми, но модули, открытые поверх стола, их закрывают.
+	room.z_index = -1
+	# Стена — крашеная штукатурка, стол — ореховый шпон (фотофактуры CC0, assets/textures).
+	room.add_child(Style.surface("wall_plaster", Rect2(0, 0, 1600, 300), Color(0.36, 0.41, 0.33)))
+	room.add_child(Style.gradient(Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.0), Rect2(0, 0, 1600, 300)))
+	room.add_child(Style.surface("desk_walnut", Rect2(0, 300, 1600, 600), Color(0.66, 0.52, 0.42)))
+	room.add_child(Style.rect(Color(Style.VENEER, 0.4), Rect2(0, 300, 1600, 600)))
+	room.add_child(Style.gradient(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.35), Rect2(0, 300, 1600, 600)))
+	# Кромка столешницы: блик сверху и тень, которую стол отбрасывает на стену.
+	room.add_child(Style.gradient(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.5), Rect2(0, 270, 1600, 30)))
+	room.add_child(Style.rect(Color(0.62, 0.47, 0.33), Rect2(0, 300, 1600, 2)))
+	room.add_child(Style.rect(Color(0.29, 0.2, 0.13), Rect2(0, 302, 1600, 5)))
 	room.add_child(Style.art("lamp", Rect2(1000, 322, 150, 190)))
-	room.add_child(_plaque())
 	for v in OBJECTS:
 		room.add_child(_object(v))
 	# Стакан крепкого чая в подстаканнике — ночная смена без пепельницы (контент 16+).
 	room.add_child(TeaGlass.new(Rect2(930, 440, 62, 92)))
 	room.add_child(_lamp_light())
+	room.add_child(_lighting())
+	room.add_child(_plaque())
 	room.add_child(Calendar.build())
 	return room
 
@@ -78,6 +89,7 @@ static func _object(v: String) -> Control:
 	var tex := Style.art(o[5] if not (v == "inbox" and Cipher.unread_mail(Game.state, Game.content).size() > 0) else "inbox_full", Rect2(Vector2.ZERO, b.size))
 	if not unlocked:
 		tex.modulate = Color(0.45, 0.45, 0.42)
+	b.add_child(Style.shadow_for(tex.texture, b.size, Vector2(6, 9) if o[1] < 300 else Vector2(12, 16), 20.0, 0.7))
 	b.add_child(tex)
 	b.mouse_entered.connect(func(): if not b.disabled: tex.modulate = Color(1.12, 1.12, 1.1))
 	b.mouse_exited.connect(func(): if not b.disabled: tex.modulate = Color.WHITE)
@@ -143,7 +155,26 @@ static func _object(v: String) -> Control:
 	tag.add_child(h)
 	b.add_child(tag)
 	tag.position = Vector2((b.size.x - tag.get_combined_minimum_size().x) / 2, b.size.y - 16)
+	for c in b.get_children():
+		if c is PanelContainer:
+			c.z_index = 1
 	return b
+
+
+## Освещение кабинета: умножающий слой — светлое пятно лампы, полумрак по краям. Вечером и
+## ночью полумрак гуще. Календарь с кнопками рисуется поверх — его читаемость не страдает.
+static func _lighting() -> Control:
+	var r := ColorRect.new()
+	r.name = "lighting"
+	r.position = Vector2.ZERO
+	r.size = Vector2(1600, 900)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://ui/light.gdshader")
+	var phase := str(Game.state.get("phase", "morning")) if not Game.state.is_empty() else "morning"
+	m.set_shader_parameter("ambient", {"morning": 0.7, "day": 0.68, "evening": 0.56, "night": 0.46}.get(phase, 0.66))
+	r.material = m
+	return r
 
 
 static func _lamp_light() -> Control:

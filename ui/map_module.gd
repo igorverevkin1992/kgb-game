@@ -26,6 +26,7 @@ static func build() -> Control:
 	var canvas := MapCanvas.new(route, target_id, planning and run.is_empty(), run.step if running else -1,
 		Signals.sog_marks(s.risks.sog_heat), s.site_visits.keys())
 	canvas.position = Vector2(24, 70)
+	Style.paper(canvas)
 	canvas.stop_clicked.connect(_toggle_stop)
 	root.add_child(canvas)
 

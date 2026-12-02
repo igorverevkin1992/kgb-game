@@ -69,6 +69,13 @@ func _add_pin_buttons() -> void:
 		add_child(b)
 
 
+## Булавка: тень на бумаге, шляпка и блик — вместо плоского кружка.
+func _pin(p: Vector2, rad: float, col: Color) -> void:
+	draw_circle(p + Vector2(2.5, 3.5), rad + 1.0, Color(0, 0, 0, 0.28))
+	draw_circle(p, rad, col)
+	draw_circle(p + Vector2(-rad * 0.35, -rad * 0.35), rad * 0.32, Color(1, 1, 1, 0.35))
+
+
 func _draw() -> void:
 	var c: Dictionary = Game.content
 	var paper := Color("#d8d6bc")
@@ -145,7 +152,7 @@ func _draw() -> void:
 					_text(p + Vector2(13, 4), label.get_slice(",", 0), 13)
 				"target":
 					var active: bool = s.site_id == target_id
-					draw_circle(p, 13 if active else 9, Color("#c9a227") if active else Color("#b59a4a"))
+					_pin(p, 13 if active else 9, Color("#c9a227") if active else Color("#b59a4a"))
 					draw_arc(p, 13 if active else 9, 0, TAU, 32, Style.INK, 2)
 					if active:
 						_text(p + Vector2(17, 5), label, 16, true)
@@ -157,7 +164,7 @@ func _draw() -> void:
 						draw_colored_polygon(PackedVector2Array([p + Vector2(-14, 0), p + Vector2(-4, -9), p + Vector2(-4, 9)]), col)
 						_text(p + Vector2(14, -12), "« " + T.loc(c.map.districts.get(s.district, {"ru": s.district})), 13)
 					var rad := 12.0 if order >= 0 else 8.0
-					draw_circle(p, rad, Style.INK if order >= 0 else col)
+					_pin(p, rad, Style.INK if order >= 0 else col)
 					draw_arc(p, rad, 0, TAU, 32, Style.STAMP_RED if outside else Color("#f2eee2"), 3 if outside else 2)
 					if order >= 0:
 						draw_string(Style.form(true), p + Vector2(-5, 5), str(order + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.PAPER_LIGHT)

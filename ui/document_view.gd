@@ -89,6 +89,7 @@ static func _form(cable: Dictionary) -> Control:
 	sb.shadow_size = 14
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", sb)
+	Style.paper(p)
 	var v := Style.vbox(10)
 	v.custom_minimum_size.x = w - 136
 	var head := Style.hbox(18)
@@ -125,6 +126,7 @@ static func _clipping(cable: Dictionary) -> Control:
 	sb.shadow_size = 12
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", sb)
+	Style.paper(p)
 	var v := Style.vbox(10)
 	v.custom_minimum_size.x = 470
 	var mast := Style.label(T.loc(cable.sender), Style.serif(false, true), 16, Style.INK)
@@ -150,6 +152,7 @@ static func _letter(cable: Dictionary) -> Control:
 	sb.shadow_size = 12
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", sb)
+	Style.paper(p)
 	var ink := Color("#2c3e66")
 	var v := Style.vbox(12)
 	v.custom_minimum_size.x = 560
@@ -234,6 +237,7 @@ static func _intercept(cable: Dictionary) -> Control:
 	sb.shadow_size = 12
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", sb)
+	Style.paper(p)
 	var v := Style.vbox(10)
 	v.custom_minimum_size.x = 640
 	v.add_child(Style.para("%s · %s" % [T.loc(cable.sender).to_upper(), T.loc(cable.subject).to_upper()], 640, Style.mono(), 14, Color(Style.INK, 0.7)))

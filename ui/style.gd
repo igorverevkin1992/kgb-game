@@ -139,6 +139,59 @@ static func art(name: String, rect: Rect2) -> TextureRect:
 	return tr
 
 
+## Фотофактура (assets/textures, CC0), перекрашенная умножением на tint и заполняющая прямоугольник.
+static func surface(name: String, r: Rect2, tint: Color) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = load("res://assets/textures/%s.jpg" % name)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.position = r.position
+	tr.size = r.size
+	tr.clip_contents = true
+	tr.modulate = tint
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static var _materials := {}
+
+
+## Общий материал по имени шейдера ui/<name>.gdshader (paper, shadow, light).
+static func material(name: String) -> ShaderMaterial:
+	if not _materials.has(name):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://ui/%s.gdshader" % name)
+		_materials[name] = m
+	return _materials[name]
+
+
+## Лист бумаги: фактура волокон поверх цвета подложки (только сам лист, не текст на нём).
+static func paper(c: CanvasItem) -> CanvasItem:
+	c.material = material("paper")
+	return c
+
+
+## Мягкая тень под рисунком предмета: силуэт его текстуры, сдвинутый и размытый.
+static func shadow_for(tex: Texture2D, box: Vector2, offset := Vector2(8, 12), spread := 18.0, opacity := 0.55) -> TextureRect:
+	var ts := tex.get_size()
+	var k := minf(box.x / ts.x, box.y / ts.y)
+	var drawn := ts * k
+	var sh := TextureRect.new()
+	sh.texture = tex
+	sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh.stretch_mode = TextureRect.STRETCH_SCALE
+	sh.size = drawn + Vector2(spread, spread) * 2
+	sh.position = (box - drawn) / 2 - Vector2(spread, spread) + offset
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://ui/shadow.gdshader")
+	m.set_shader_parameter("inset", Vector2(spread, spread) / sh.size)
+	m.set_shader_parameter("blur", 2.2 / maxf(sh.size.x, sh.size.y))
+	m.set_shader_parameter("opacity", opacity)
+	sh.material = m
+	return sh
+
+
 static func rect(color: Color, r: Rect2) -> ColorRect:
 	var c := ColorRect.new()
 	c.color = color
