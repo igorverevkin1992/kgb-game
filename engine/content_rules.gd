@@ -10,7 +10,7 @@ const WORDS_MAX := 150
 const THREE_CLUES := 3
 const POLYGRAPH_VARS := ["control_peak", "relevant_peak", "rapport", "skepticism"]
 const CHANNEL_RU := {"agent": "агент", "document": "документ", "field": "полевая разведка", "meeting": "беседа"}
-const AXIS_RU := {"money": "Деньги", "ideology": "Идеология", "compromise": "Компромат", "ego": "Самолюбие"}
+const AXIS_RU := {"money": "Деньги", "ideology": "Идеология", "compromise": "Компромат", "ego": "Эго"}
 
 
 static func check(content: Dictionary, file_of: Dictionary, opts := {}) -> Array:

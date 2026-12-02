@@ -37,8 +37,8 @@ const NEXT_PHASE := {"morning": "day", "day": "evening", "evening": "night"}
 const PHASE_RU := {"morning": "понедельник", "day": "среда", "evening": "пятница", "night": "воскресенье"}
 ## Сдвиг дня части недели от понедельника (дата на календаре).
 const PHASE_DAY := {"morning": 0, "day": 2, "evening": 4, "night": 6}
-## Названия мотивов для сообщений игроку (доска мотивов: Д/И/К/С).
-const AXIS_NAME_RU := {"money": "деньги", "ideology": "идеология", "compromise": "компромат", "ego": "самолюбие"}
+## Названия мотивов для сообщений игроку (доска мотивов: Д/И/К/Э).
+const AXIS_NAME_RU := {"money": "деньги", "ideology": "идеология", "compromise": "компромат", "ego": "эго"}
 const IRONMAN_FLAG := "mode_ironman"
 ## Демоверсия: кампания заканчивается после фазы campaign.demo.last_act итогом DEMO_END;
 ## в полной игре такое сохранение продолжается со следующей фазы (continue_full).

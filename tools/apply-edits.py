@@ -16,8 +16,14 @@ ID_FIELDS = ['target_id', 'clue_id', 'cable_id', 'op_id', 'exam_id', 'request_id
 SINGLES = {'campaign': 'campaign.json', 'balance': 'balance.json', 'map': 'map/sites.json', 'cues': 'map/cues.json'}
 
 
+_cache = {}
+
+
 def load(p):
-    return json.load(open(p, encoding='utf-8'))
+    """Файл читается один раз: несколько правок одного файла копятся в одних и тех же данных."""
+    if p not in _cache:
+        _cache[p] = json.load(open(p, encoding='utf-8'))
+    return _cache[p]
 
 
 def dump(p, data):

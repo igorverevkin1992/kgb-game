@@ -135,7 +135,7 @@ tools/validate.sh
 ```
 
 - `leading_axis` — ведущий мотив: `money` (Деньги), `ideology` (Идеология), `compromise`
-  (Компромат), `ego` (Самолюбие); должен быть среди `approach.key_axes`.
+  (Компромат), `ego` (Эго); должен быть среди `approach.key_axes`.
 - `access_options` — варианты «Доступа»: один правильный (`correct_access`) и правдоподобные
   ложные (продуктивные ложные следы).
 - Третий пункт — канал подхода — сверяется с `approach.flag_mode`.

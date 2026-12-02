@@ -48,7 +48,7 @@ func test_three_clue_dead_end_without_one_source() -> void:
 func test_key_axis_needs_three_clues() -> void:
 	var e := H.entries()
 	H.clue(e, "clue_calloway_vgu_profile").reveals = []
-	has_issue(H.errors(e), "mice-three-clue", "Самолюбие")
+	has_issue(H.errors(e), "mice-three-clue", "Эго")
 
 
 func test_softlock_goal_unreachable() -> void:

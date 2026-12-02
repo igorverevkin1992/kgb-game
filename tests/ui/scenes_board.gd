@@ -37,11 +37,11 @@ func scene_pin_by_click_and_drag_confirms_motive() -> void:
 	await start(_week3_evening())
 	await key(KEY_2)
 	ok(exists("clue-clue_calloway_post_review"), "улика в стопке")
-	# Клик по карточке → клик по ячейке «С» (самолюбие).
+	# Клик по карточке → клик по ячейке «Э» (эго).
 	await click("clue-clue_calloway_post_review")
 	await click("drop-%s-ego" % C)
 	eq(node("drop-%s-ego" % C).get_meta("knowledge"), "hypothesis")
-	# Промах: улика об аренде ничего не говорит о самолюбии.
+	# Промах: улика об аренде ничего не говорит об эго.
 	await click("clue-clue_calloway_rent_call")
 	await click("drop-%s-ego" % C)
 	has_text("board-message", "ничего не говорят об этом мотиве")
@@ -69,7 +69,7 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 		await press("analysis-hint")
 	has_text("analysis-hints", "Почему он читает лекции")
 	has_text("analysis-hints", "Перечитайте сведения")
-	has_text("analysis-hints", "Основа вербовки — Самолюбие")
+	has_text("analysis-hints", "Основа вербовки — Эго")
 	await shot("board-analysis")
 	await press("form-axis-ego")
 	await press("analysis-submit")

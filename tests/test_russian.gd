@@ -1,5 +1,6 @@
 extends TestCase
-## Русская версия: никакой латиницы в том, что видит игрок (кроме плейсхолдеров {x} и римских цифр).
+## Русская версия: никакой латиницы в том, что видит игрок (кроме плейсхолдеров {x}, римских цифр
+## и английских терминов в скобках в листах архива).
 
 
 func _latin(text: String) -> Array:
@@ -28,7 +29,12 @@ func _walk(v: Variant, path: String, bad: Array) -> void:
 			_walk(v[i], "%s[%d]" % [path, i], bad)
 	elif typeof(v) == TYPE_DICTIONARY:
 		if v.has("ru") and typeof(v.ru) == TYPE_STRING:
-			if not _latin(v.ru).is_empty():
+			var text: String = v.ru
+			# Листы архива (справки об эпохе): английский термин в скобках разрешён, как и
+			# аббревиатура перед расшифровкой — «MICE (Money, Ideology, …)».
+			if path.begins_with("content.archive"):
+				text = RegEx.create_from_string("(\\b[A-Z]{2,}\\s*)?\\([^()]*\\)").sub(text, "", true)
+			if not _latin(text).is_empty():
 				bad.append("%s: %s" % [path, v.ru])
 			return
 		for k in v:
