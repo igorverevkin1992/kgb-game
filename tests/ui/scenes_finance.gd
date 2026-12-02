@@ -71,7 +71,7 @@ func scene_vargas_full_branch_closes_act() -> void:
 	Game.state = H.auto_decide(Game.state)  # решения недели (приём, журналист) — не предмет этого сценария
 	await press("report-truth")
 	ok(exists("phase-card"), "первая фаза операции пройдена")
-	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ ЗАВЕРШЕНА")
+	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ «КОБАЛЬТ» ЗАВЕРШЕНА")
 	await press("phase-card-continue")
 	has_text("calendar-week", "Неделя 7")
 	await shot("act1-phase-card")

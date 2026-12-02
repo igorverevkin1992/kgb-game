@@ -428,7 +428,7 @@ static func phase_card(done_act: int) -> Control:
 	for a in c.campaign.acts:
 		if int(a.act) == done_act:
 			prev = a
-	_title(v, T.t("phase.done", {"phase": Fmt.op_phase(done_act)}), T.t("phase.stamp"))
+	_title(v, T.t("phase.done", {"phase": Fmt.op_phase_named(done_act, Game.content)}), T.t("phase.stamp"))
 	if not prev.is_empty() and Campaign.act_text(Game.state, prev, "outro") != null:
 		v.add_child(Style.para(T.loc(Campaign.act_text(Game.state, prev, "outro")), PANEL_W - 104, Style.mono(), 16, Style.INK))
 	if not next.is_empty():

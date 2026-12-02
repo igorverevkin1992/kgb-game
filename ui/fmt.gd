@@ -48,6 +48,14 @@ static func op_phase(n: int) -> String:
 	return "%s фаза операции" % (w.substr(0, 1).to_upper() + w.substr(1))
 
 
+## «Первая фаза операции «Кобальт»» — с названием операции из campaign.json (если оно есть).
+static func op_phase_named(n: int, content: Dictionary) -> String:
+	var op := ""
+	if content.has("campaign") and content.campaign.has("operation"):
+		op = T.loc(content.campaign.operation)
+	return op_phase(n) if op == "" else "%s «%s»" % [op_phase(n), op]
+
+
 ## «первой фазы операции» (задача первой фазы операции).
 static func op_phase_gen(n: int) -> String:
 	return "%s фазы операции" % ORD_GEN[clampi(n, 1, 5) - 1]

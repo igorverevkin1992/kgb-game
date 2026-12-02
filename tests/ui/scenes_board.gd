@@ -92,6 +92,6 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 	await press("advance-phase")
 	await press("report-truth")
 	ok(exists("phase-card"), "первая фаза операции пройдена")
-	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ ЗАВЕРШЕНА")
+	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ «КОБАЛЬТ» ЗАВЕРШЕНА")
 	await press("phase-card-continue")
 	has_text("calendar-week", "Неделя 7")

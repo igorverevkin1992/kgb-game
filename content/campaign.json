@@ -1,9 +1,13 @@
 {
+  "operation": {
+    "ru": "Кобальт",
+    "en": "Cobalt"
+  },
   "acts": [
     {
       "act": 1,
       "title": {
-        "ru": "Кобальт",
+        "ru": "Пристрелка",
         "en": "Ranging Shot"
       },
       "weeks": {

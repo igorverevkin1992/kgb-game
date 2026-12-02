@@ -442,6 +442,8 @@ static func _build() -> void:
 	})
 
 	_cache["campaign"] = Schema.obj({
+		# Название всей операции (кампании): «Первая фаза операции «Кобальт»».
+		"operation": Schema.opt(text, {"ru": ""}),
 		"acts": Schema.arr(Schema.obj({
 			"act": act,
 			"title": text,
