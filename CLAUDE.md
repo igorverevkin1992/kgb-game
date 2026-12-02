@@ -100,7 +100,7 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
     Реализм (этап 2): фотокадр стола `assets/art/desk_photo.webp` (ИИ, OpenArt; ночной `desk_photo_night` —
     если появится) — `DeskView.photo_texture()`, предметы — невидимые зоны с вуалью; без файла — SVG.
     Календарь и кнопки хода — на стене (x 352), доска мотивов 750–1060. Образец раскладки для генерации —
-    `docs/art/desk-layout.png` (основа — UI-сценарий `look_layout`, `DeskView.use_photo = false`),
+    `docs/art/desk-layout.png` (UI-сценарий `look_layout` + `tools/desk-layout.py`; без вклеенных кусков стола),
     цвет после правок — `tools/match-color.py`.
     Перечень ассетов — `docs/assets.md`;
   - `style.gd` — палитра, шрифты PT (кириллица + латинский запасной файл), фабрики элементов;

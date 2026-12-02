@@ -40,7 +40,9 @@ func scene_look_map() -> void:
 func scene_look_layout() -> void:
 	DeskView.use_photo = false
 	await start()
-	for n in ["calendar", "lighting", "crt", "tea-glass"]:
+	# Лампу, стакан и лоток (в SVG они нарисованы сбоку) скрываем: tools/desk-layout.py дорисует
+	# их видом сверху на чистом столе — без заплаток, которые модель приняла бы за стыки досок.
+	for n in ["calendar", "lighting", "crt", "tea-glass", "desk-lamp"]:
 		if exists(n):
 			node(n).visible = false
 	for c in node("plaque").get_children():
@@ -51,6 +53,8 @@ func scene_look_layout() -> void:
 				c.visible = false
 			elif c is TextureRect:
 				c.modulate = Color.WHITE
+				if v == "inbox":
+					c.visible = false
 	await frames(2)
 	await shot("look-layout")
 	DeskView.use_photo = true

@@ -38,7 +38,9 @@ static func build() -> Control:
 	room.add_child(Style.gradient(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.5), Rect2(0, 270, 1600, 30)))
 	room.add_child(Style.rect(Color(0.62, 0.47, 0.33), Rect2(0, 300, 1600, 2)))
 	room.add_child(Style.rect(Color(0.29, 0.2, 0.13), Rect2(0, 302, 1600, 5)))
-	room.add_child(Style.art("lamp", Rect2(1000, 322, 150, 190)))
+	var lamp := Style.art("lamp", Rect2(1000, 322, 150, 190))
+	lamp.name = "desk-lamp"
+	room.add_child(lamp)
 	for v in OBJECTS:
 		room.add_child(_object(v))
 	# Стакан крепкого чая в подстаканнике — ночная смена без пепельницы (контент 16+).
@@ -149,6 +151,8 @@ static func _object(v: String, photo := false) -> Control:
 		b.mouse_exited.connect(func(): if not b.disabled: veil.color.a = 0.0)
 	else:
 		var tex := Style.art(o[5] if not (v == "inbox" and Cipher.unread_mail(Game.state, Game.content).size() > 0) else "inbox_full", Rect2(Vector2.ZERO, b.size))
+		if v == "mice":
+			tex.stretch_mode = TextureRect.STRETCH_SCALE  # рамка доски — на всю (узкую) зону
 		if not unlocked:
 			tex.modulate = Color(0.45, 0.45, 0.42)
 		b.add_child(Style.shadow_for(tex.texture, b.size, Vector2(6, 9) if o[1] < 300 else Vector2(12, 16), 20.0, 0.7))
@@ -217,9 +221,15 @@ static func _object(v: String, photo := false) -> Control:
 	tag.add_child(h)
 	b.add_child(tag)
 	tag.position = Vector2((b.size.x - tag.get_combined_minimum_size().x) / 2, b.size.y - 16)
+	# Ярлык и счётчики — над светом и всегда ровно: на повёрнутом предмете (карта, журнал) их
+	# поворот обратно, иначе края бумажки рисуются ступеньками.
 	for c in b.get_children():
 		if c is PanelContainer:
 			c.z_index = 1
+			if b.rotation != 0.0:
+				var pc: PanelContainer = c
+				pc.rotation = -b.rotation
+				pc.resized.connect(func(): pc.pivot_offset = pc.size / 2)
 	return b
 
 
