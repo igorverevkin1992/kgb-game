@@ -1,18 +1,18 @@
 class_name Calendar
-## Настольный календарь: неделя, дата, фаза, кнопка перехода. Ночью — донесение в Центр:
+## Отрывной календарь на стене (между табличкой и доской мотивов): неделя, дата, фаза, кнопка перехода. Ночью — донесение в Центр:
 ## «как есть» одной кнопкой или шифрограмма на «Фиалке».
 
 
 ## Ширина колонки кнопок справа от листа календаря.
-const COL_W := 250.0
+const COL_W := 210.0
 
 
 static func build() -> Control:
 	var s: Dictionary = Game.state
 	var root := Control.new()
 	root.name = "calendar"
-	root.position = Vector2(1150, 330)
-	root.size = Vector2(430, 260)
+	root.position = Vector2(352, 26)
+	root.size = Vector2(172 + COL_W, 270)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Отрывной лист.

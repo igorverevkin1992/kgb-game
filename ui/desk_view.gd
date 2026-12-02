@@ -4,7 +4,7 @@ class_name DeskView
 
 ## Прямоугольники предметов: name → [x, y, w, h, поворот°, svg].
 const OBJECTS := {
-	"mice": [380, 26, 680, 260, 0.0, "corkboard"],
+	"mice": [750, 26, 310, 260, 0.0, "corkboard"],
 	"counterintel": [1110, 30, 250, 250, 0.0, "console"],
 	"map": [50, 360, 520, 416, -2.5, "map"],
 	"cipher": [620, 330, 300, 290, 0.0, "fialka"],
@@ -24,6 +24,10 @@ static func build() -> Control:
 	# Кабинет рисуется на слой ниже: ярлыки и счётчики предметов (z_index 1) выходят над светом
 	# лампы и остаются читаемыми, но модули, открытые поверх стола, их закрывают.
 	room.z_index = -1
+	var photo := photo_texture()
+	if photo != null:
+		_build_photo(room, photo)
+		return room
 	# Стена — крашеная штукатурка, стол — ореховый шпон (фотофактуры CC0, assets/textures).
 	room.add_child(Style.surface("wall_plaster", Rect2(0, 0, 1600, 300), Color(0.36, 0.41, 0.33)))
 	room.add_child(Style.gradient(Color(0, 0, 0, 0.3), Color(0, 0, 0, 0.0), Rect2(0, 0, 1600, 300)))
@@ -46,7 +50,47 @@ static func build() -> Control:
 	return room
 
 
-static func _plaque() -> Control:
+## Фотокадр стола (этап 2 реализма): assets/art/desk_photo.* — один снимок всего кабинета,
+## предметы на местах DeskView.OBJECTS. Вечером и ночью — desk_photo_night, если он есть.
+## Нет файла — стол собирается из фактур и SVG, как раньше.
+const PHOTO_EXT := ["webp", "png", "jpg"]
+## false — стол из SVG даже при наличии фото (образец раскладки для новой генерации).
+static var use_photo := true
+
+
+static func photo_texture() -> Texture2D:
+	if not use_photo:
+		return null
+	var phase := str(Game.state.get("phase", "morning")) if not Game.state.is_empty() else "morning"
+	var names := ["desk_photo_night", "desk_photo"] if phase in ["evening", "night"] else ["desk_photo"]
+	for n in names:
+		for ext in PHOTO_EXT:
+			var path := "res://assets/art/%s.%s" % [n, ext]
+			if ResourceLoader.exists(path):
+				return load(path)
+	return null
+
+
+static func _build_photo(room: Control, photo: Texture2D) -> void:
+	var bg := TextureRect.new()
+	bg.name = "desk-photo"
+	bg.texture = photo
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.size = Vector2(1600, 900)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.add_child(bg)
+	for v in OBJECTS:
+		room.add_child(_object(v, true))
+	# На фото свой свет лампы. Вечером и ночью без ночного кадра — лёгкий полумрак поверх.
+	var phase := str(Game.state.get("phase", "morning")) if not Game.state.is_empty() else "morning"
+	if phase in ["evening", "night"] and not photo.resource_path.contains("night"):
+		room.add_child(_lighting(true))
+	room.add_child(_plaque(true))
+	room.add_child(Calendar.build())
+
+
+static func _plaque(photo := false) -> Control:
 	var b := Button.new()
 	b.name = "plaque"
 	b.focus_mode = Control.FOCUS_NONE
@@ -54,8 +98,15 @@ static func _plaque() -> Control:
 	b.size = Vector2(300, 112)
 	b.tooltip_text = T.t("service.title")
 	var sb := Style.box(Color("#7d6a40"), Color("#5e4e2c"), 2, 0, 14)
+	var hover := Style.box(Color("#8f7a4a"), Color("#5e4e2c"), 2, 0, 14)
+	if photo:
+		# Латунная табличка есть на фото — кнопка прозрачная, при наведении чуть светлеет.
+		# Вечером и ночью (полумрак поверх фото) латунь подсвечена, чтобы тёмные буквы читались.
+		var dusk := not Game.state.is_empty() and str(Game.state.get("phase", "")) in ["evening", "night"]
+		sb = Style.box(Color(0.66, 0.54, 0.3, 0.45) if dusk else Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 14)
+		hover = Style.box(Color(1, 0.92, 0.7, 0.12), Color(0, 0, 0, 0), 0, 0, 14)
 	for s in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(s, sb if s != "hover" else Style.box(Color("#8f7a4a"), Color("#5e4e2c"), 2, 0, 14))
+		b.add_theme_stylebox_override(s, sb if s != "hover" else hover)
 	b.pressed.connect(Game.open_service)
 	var v := Style.vbox(2)
 	v.position = Vector2(16, 12)
@@ -70,7 +121,7 @@ static func _plaque() -> Control:
 	return b
 
 
-static func _object(v: String) -> Control:
+static func _object(v: String, photo := false) -> Control:
 	var o: Array = OBJECTS[v]
 	var unlocked := Game.is_unlocked(v)
 	var b := Button.new()
@@ -86,16 +137,27 @@ static func _object(v: String) -> Control:
 	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	b.pressed.connect(Game.open.bind(v))
-	var tex := Style.art(o[5] if not (v == "inbox" and Cipher.unread_mail(Game.state, Game.content).size() > 0) else "inbox_full", Rect2(Vector2.ZERO, b.size))
-	if not unlocked:
-		tex.modulate = Color(0.45, 0.45, 0.42)
-	b.add_child(Style.shadow_for(tex.texture, b.size, Vector2(6, 9) if o[1] < 300 else Vector2(12, 16), 20.0, 0.7))
-	b.add_child(tex)
-	b.mouse_entered.connect(func(): if not b.disabled: tex.modulate = Color(1.12, 1.12, 1.1))
-	b.mouse_exited.connect(func(): if not b.disabled: tex.modulate = Color.WHITE)
+	if photo:
+		# Предмет уже на фото: кнопка — невидимая зона. Закрытый — притенён, наведение — тёплый отсвет.
+		var veil := ColorRect.new()
+		veil.name = "veil"
+		veil.size = b.size
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		veil.color = Color(0.05, 0.05, 0.04, 0.5) if not unlocked else Color(1, 0.9, 0.7, 0.0)
+		b.add_child(veil)
+		b.mouse_entered.connect(func(): if not b.disabled: veil.color.a = 0.1)
+		b.mouse_exited.connect(func(): if not b.disabled: veil.color.a = 0.0)
+	else:
+		var tex := Style.art(o[5] if not (v == "inbox" and Cipher.unread_mail(Game.state, Game.content).size() > 0) else "inbox_full", Rect2(Vector2.ZERO, b.size))
+		if not unlocked:
+			tex.modulate = Color(0.45, 0.45, 0.42)
+		b.add_child(Style.shadow_for(tex.texture, b.size, Vector2(6, 9) if o[1] < 300 else Vector2(12, 16), 20.0, 0.7))
+		b.add_child(tex)
+		b.mouse_entered.connect(func(): if not b.disabled: tex.modulate = Color(1.12, 1.12, 1.1))
+		b.mouse_exited.connect(func(): if not b.disabled: tex.modulate = Color.WHITE)
 	if v == "map":
 		b.add_child(SogMarks.new(Signals.sog_marks(Game.state.risks.sog_heat), b.size))
-	if v == "mice":
+	if v == "mice" and not photo:
 		var cork := Shells.CorkTexture.new(b.size - Vector2(24, 24))
 		cork.position = Vector2(12, 12)
 		b.add_child(cork)
@@ -163,7 +225,7 @@ static func _object(v: String) -> Control:
 
 ## Освещение кабинета: умножающий слой — светлое пятно лампы, полумрак по краям. Вечером и
 ## ночью полумрак гуще. Календарь с кнопками рисуется поверх — его читаемость не страдает.
-static func _lighting() -> Control:
+static func _lighting(photo := false) -> Control:
 	var r := ColorRect.new()
 	r.name = "lighting"
 	r.position = Vector2.ZERO
@@ -172,7 +234,10 @@ static func _lighting() -> Control:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://ui/light.gdshader")
 	var phase := str(Game.state.get("phase", "morning")) if not Game.state.is_empty() else "morning"
-	m.set_shader_parameter("ambient", {"morning": 0.7, "day": 0.68, "evening": 0.56, "night": 0.46}.get(phase, 0.66))
+	var ambient: float = {"morning": 0.7, "day": 0.68, "evening": 0.56, "night": 0.46}.get(phase, 0.66)
+	if photo:
+		ambient = 0.8
+	m.set_shader_parameter("ambient", ambient)
 	r.material = m
 	return r
 
@@ -222,15 +287,19 @@ class CorkCards extends Control:
 		size = sz
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
+		# Места карточек заданы для доски шириной 680; на узкой доске — ужатые и пропорциональные.
+		var sx := size.x / 680.0
+		var cw := clampf(90.0 * sx * 1.5, 56.0, 90.0)
+		var ch := cw * 0.69
 		var slots := [Vector2(70, 60), Vector2(250, 40), Vector2(440, 70), Vector2(150, 150), Vector2(360, 160), Vector2(530, 140)]
-		var shown := slots.slice(0, count)
+		var shown: Array = slots.slice(0, count).map(func(p: Vector2) -> Vector2: return Vector2(minf(p.x * sx + 10.0, size.x - cw - 14.0), p.y))
 		for i in range(1, shown.size()):
-			draw_line(shown[i - 1] + Vector2(45, 10), shown[i] + Vector2(45, 10), Style.THREAD_RED, 2)
+			draw_line(shown[i - 1] + Vector2(cw / 2, 10), shown[i] + Vector2(cw / 2, 10), Style.THREAD_RED, 2)
 		for p in shown:
-			draw_rect(Rect2(p, Vector2(90, 62)), Style.PAPER_LIGHT)
+			draw_rect(Rect2(p, Vector2(cw, ch)), Style.PAPER_LIGHT)
 			for k in 3:
-				draw_line(p + Vector2(10, 22 + k * 12), p + Vector2(78 - k * 9, 22 + k * 12), Color("#8a8578"), 1)
-			draw_circle(p + Vector2(45, 8), 5, Style.THREAD_RED)
+				draw_line(p + Vector2(8, ch * 0.35 + k * ch * 0.19), p + Vector2(cw - 12 - k * 9, ch * 0.35 + k * ch * 0.19), Color("#8a8578"), 1)
+			draw_circle(p + Vector2(cw / 2, 8), 5, Style.THREAD_RED)
 
 
 

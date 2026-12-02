@@ -97,6 +97,11 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
     заглушки, замена файлом `assets/sfx/<имя>.ogg`; `crt.gdshader` — ЭЛТ-эффект (настройка `crt`); реализм (этап 1): фотофактуры CC0 `assets/textures/`
     (`Style.surface`), свет лампы `light.gdshader` (кабинет — `z_index -1`, ярлыки и счётчики — над светом),
     тени `shadow.gdshader` (`Style.shadow_for`), бумага `paper.gdshader` (`Style.paper`).
+    Реализм (этап 2): фотокадр стола `assets/art/desk_photo.webp` (ИИ, OpenArt; ночной `desk_photo_night` —
+    если появится) — `DeskView.photo_texture()`, предметы — невидимые зоны с вуалью; без файла — SVG.
+    Календарь и кнопки хода — на стене (x 352), доска мотивов 750–1060. Образец раскладки для генерации —
+    `docs/art/desk-layout.png` (основа — UI-сценарий `look_layout`, `DeskView.use_photo = false`),
+    цвет после правок — `tools/match-color.py`.
     Перечень ассетов — `docs/assets.md`;
   - `style.gd` — палитра, шрифты PT (кириллица + латинский запасной файл), фабрики элементов;
     `Style.fs()` применяет масштаб текста 100–130 %. `i18n.gd` (`T.t`, `T.loc`), `fmt.gd` (суммы,

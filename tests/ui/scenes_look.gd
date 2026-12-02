@@ -7,6 +7,11 @@ const QUIET := [NEXT, NEXT, NEXT, {"type": "submit_report", "report": "truth"}]
 
 func scene_look_desk() -> void:
 	await start()
+	# Фотокадр стола (этап 2): предметы — невидимые зоны поверх снимка, закрытый пульт притенён.
+	if DeskView.photo_texture() != null:
+		ok(exists("desk-photo"), "стол — фотокадр")
+		ok(node("desk-object-counterintel").find_child("veil", false, false).color.a > 0.3, "закрытый предмет притенён")
+		ok(node("desk-object-map").find_child("veil", false, false).color.a == 0.0, "открытый — без вуали")
 	await shot("look-desk")
 	await start([NEXT, NEXT, NEXT])
 	await shot("look-desk-night")
@@ -28,3 +33,24 @@ func scene_look_map() -> void:
 	await click("site-site_peoples_drug_connecticut")
 	await click("site-site_georgetown_post_office")
 	await shot("look-map")
+
+
+## Образец раскладки для генерации фотокадра стола (этап 2 реализма): без ярлыков, счётчиков,
+## календаря, света и ЭЛТ, все предметы в полном цвете. Файл — build/screens/look-layout.png.
+func scene_look_layout() -> void:
+	DeskView.use_photo = false
+	await start()
+	for n in ["calendar", "lighting", "crt", "tea-glass"]:
+		if exists(n):
+			node(n).visible = false
+	for c in node("plaque").get_children():
+		c.visible = false
+	for v in DeskView.OBJECTS:
+		for c in node("desk-object-" + v).get_children():
+			if c is PanelContainer:
+				c.visible = false
+			elif c is TextureRect:
+				c.modulate = Color.WHITE
+	await frames(2)
+	await shot("look-layout")
+	DeskView.use_photo = true
