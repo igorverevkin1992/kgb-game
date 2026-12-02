@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Перенос правок автора из игры в репозиторий.
-    python3 tools/apply-edits.py путь/к/edits.json [--dry]
+    python3 tools/apply-edits.py edits.json [edits-2.json …] [--dry]
+Несколько файлов (с разных компьютеров) сводятся: разные тексты складываются, заметки
+объединяются; если один текст в файлах правлен по-разному — правка не применяется, обе версии
+печатаются (выберите нужную и запустите с одним файлом или поправьте файл).
 Правки (поле text) записываются в content/*.json и i18n/ru.json; заметки (поле note) — в
 docs/author-notes.md с источником. Источник: «<id элемента>|<путь поля>» или «i18n:<ключ>».
 Если текст в репозитории уже не совпадает с исходным (orig), правка всё равно применяется,
@@ -49,7 +52,23 @@ def main():
         print(__doc__)
         sys.exit(1)
     dry = '--dry' in sys.argv
-    edits = load(sys.argv[1])
+    files = [a for a in sys.argv[1:] if not a.startswith('--')]
+    edits, clashes = {}, 0
+    for fp in files:
+        for src, e in load(fp).items():
+            if src not in edits:
+                edits[src] = dict(e, _from=fp)
+                continue
+            cur = edits[src]
+            if 'text' in e and 'text' in cur and e['text'] != cur['text']:
+                print(f'✖ разные правки одного текста: {src}\n   {cur["_from"]}: {cur["text"][:160]}\n   {fp}: {e["text"][:160]}')
+                cur['_clash'] = True
+                clashes += 1
+            elif 'text' in e:
+                cur['text'] = e['text']
+            if e.get('note') and e['note'] != cur.get('note'):
+                cur['note'] = (cur.get('note', '') + ' / ' if cur.get('note') else '') + e['note']
+    edits = {k: v for k, v in edits.items() if not v.get('_clash')}
     ru_path = os.path.join(ROOT, 'i18n', 'ru.json')
     ru = load(ru_path)
     changed_files = {}
@@ -98,7 +117,8 @@ def main():
                 f.write(head + f'\n## {datetime.date.today().isoformat()}\n\n')
                 for src, orig, text, note in notes:
                     f.write(f'- **{src}** — {note}\n  - текст: «{(text or orig)[:200]}»\n')
-    print(f'Правок применено: {applied}, конфликтов: {conflicts}, не найдено: {missing}, заметок: {len(notes)}'
+    print(f'Файлов: {len(files)}, правок применено: {applied}, конфликтов с репозиторием: {conflicts}, '
+          f'разных правок одного текста (не применены): {clashes}, не найдено: {missing}, заметок: {len(notes)}'
           + (' (пробный прогон)' if dry else ''))
 
 
