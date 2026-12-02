@@ -34,7 +34,7 @@ func _to_week(s: Dictionary, week: int) -> Dictionary:
 
 func test_rome_after_pass() -> void:
 	var s := _act5(["polygraph_passed"])
-	eq([s.act, s.week, _title(s)], [5, 47, "Рим"])
+	eq([s.act, s.week, _title(s)], [5, 47, "Передача агентурной сети преемнику"])
 	ok(s.delivered_cables.has("cable_r_w47_directive") and not s.delivered_cables.has("cable_r_w47_evac_directive"))
 	s.phase = "evening"
 	s.handled = {"dlg_h_kronos_1": "agreed", "dlg_h_kronos_2": "agreed", "dlg_h_kronos_3": "agreed"}
@@ -43,7 +43,7 @@ func test_rome_after_pass() -> void:
 
 func test_evacuation_after_fail() -> void:
 	var s := _act5(["polygraph_failed"])
-	eq(_title(s), "Эвакуация")
+	eq(_title(s), "Вывод источника")
 	ok(s.delivered_cables.has("cable_r_w47_evac_directive") and not s.delivered_cables.has("cable_r_w47_directive"), "свои документы")
 	s = _to_week(s, 49)
 	eq(Decisions.pending(s, H.content()).map(func(d): return d.decision_id), ["dec_r_evac"])
@@ -62,7 +62,7 @@ func test_evacuation_after_fail() -> void:
 
 func test_retest_branch() -> void:
 	var s := _act5(["polygraph_inconclusive"])
-	eq(_title(s), "Повторная проверка")
+	eq(_title(s), "Повторная проверка источника")
 	ok(s.delivered_cables.has("cable_r_w47_retest"))
 	s.flags.append("retest_passed")
 	ok(Endings.checklist(s, H.content()).filter(func(x): return x.id == "polygraph")[0].ok, "пересдача засчитана")
@@ -73,7 +73,7 @@ func test_retest_branch() -> void:
 
 func test_absent_branch() -> void:
 	var s := _act5(["kronos_absent"])
-	eq(_title(s), "Пустой канал")
+	eq(_title(s), "Восстановление связи")
 	s = _to_week(s, 56)
 	ok(s.flags.has("network_handed_over") and Endings.is_final(s.ending), "без «Кроноса» фаза тоже завершается")
 

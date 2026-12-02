@@ -31,7 +31,7 @@ func scene_phase_card() -> void:
 	Game.changed.emit()
 	await frames()
 	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ «КОБАЛЬТ» ЗАВЕРШЕНА")
-	has_text("phase-card", "Вторая фаза операции «Периферия»")
+	has_text("phase-card", "Вторая фаза операции «Создание агентурных позиций»")
 	has_text("phase-card", "14 января 1985 г.")
 	await shot("phase-card")
 	await press("phase-card-continue")

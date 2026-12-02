@@ -32,7 +32,7 @@ func scene_rome_phase_card() -> void:
 	Game.phase_card = 4
 	Game.changed.emit()
 	await frames()
-	has_text("phase-card", "Пятая фаза операции «Рим»")
+	has_text("phase-card", "Пятая фаза операции «Передача агентурной сети преемнику»")
 	await shot("phase-card-rome")
 	await press("phase-card-continue")
 	has_text("act", "Пятая фаза операции")
