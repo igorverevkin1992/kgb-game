@@ -46,3 +46,29 @@ func scene_later_save_skips_done_steps() -> void:
 	has_text("tutorial-note", "Дальше — сами")
 	await press("tutorial-ack")
 	ok(not exists("tutorial-note"), "обучение пройдено")
+
+
+func scene_highlight_in_module_goes_to_edge() -> void:
+	# Шаг «карта» при открытых «Входящих»: рамка — на кнопке карты в кромке стола, не над документом.
+	Game.reset_for_test(H.run(H.fresh(), [{"type": "advance_phase"}]))
+	await _on()
+	Game.settings.tutorial_ack = ["tut_inbox", "tut_clue", "tut_cipher", "tut_day"]
+	Game.settings.help_seen = ["inbox", "map"]
+	Game.changed.emit()
+	await frames()
+	eq(Game.tutorial_step().get("step_id", ""), "tut_map")
+	await key(KEY_7)
+	if exists("help-card"):
+		await press("help-ok")
+	await frames(3)
+	var hl: Control = node("tutorial-highlight")
+	ok(hl != null, "подсветка есть")
+	if hl != null:
+		var edge: Control = node("edge-map")
+		ok(edge.get_global_rect().grow(8).encloses(hl.get_global_rect()), "рамка на кнопке карты в кромке стола")
+	await shot("tutorial-highlight-edge")
+	await key(KEY_1)
+	if exists("help-card"):
+		await press("help-ok")
+	await frames(3)
+	ok(not exists("tutorial-highlight"), "модуль уже открыт — рамки нет")

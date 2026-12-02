@@ -66,13 +66,27 @@ func _render() -> void:
 
 ## Подсветка после раскладки: рамка поверх найденного узла, если он виден.
 func _highlight(name: String) -> void:
+	# Модуль закрывает стол: предмет на столе не виден — подсвечиваем его кнопку на кромке стола,
+	# а если нужный модуль уже открыт — ничего. Узлы под модулем не подсвечиваются.
+	if Game.view != "" and name.begins_with("desk-object-"):
+		var v := name.trim_prefix("desk-object-")
+		if v == Game.view:
+			return
+		name = "edge-" + v
 	var n := find_child(name, true, false)
+	if Game.view != "" and n != null and not _in_module(n):
+		return
 	if n is Control and n.is_visible_in_tree() and not n.is_queued_for_deletion():
 		var hl := TutorialView.highlight(n)
 		add_child(hl)
 		var crt := get_node_or_null("crt")
 		if crt != null:
 			move_child(hl, crt.get_index())
+
+
+func _in_module(n: Node) -> bool:
+	var m := get_node_or_null("module-view")
+	return m != null and m.is_ancestor_of(n)
 
 
 ## Позиции прокрутки всех списков на экране: {ключ: [по вертикали, по горизонтали]}.
