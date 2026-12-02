@@ -22,12 +22,14 @@ static func done(cond: String, s: Dictionary, view: String) -> bool:
 			return not s.verified.is_empty() or later_week
 		"reached_day":
 			return s.phase != "morning" or later_week
+		# Шаги про выходы засчитываются только делом, а не сменой недели: первый выход в город
+		# появляется не в первую неделю.
 		"planned_op":
-			return not s.planned_ops.is_empty() or not s.op_results.is_empty() or later_week
+			return not s.planned_ops.is_empty() or not s.op_results.is_empty() or int(s.act) > 1
 		"reached_evening":
-			return s.phase in ["evening", "night"] or later_week
+			return (s.phase in ["evening", "night"] and not s.planned_ops.is_empty()) or not s.op_results.is_empty() or int(s.act) > 1
 		"resolved_op":
-			return not s.op_results.is_empty() or int(s.week) > 2 or int(s.act) > 1
+			return not s.op_results.is_empty() or int(s.act) > 1
 		"pinned_clue":
 			return not s.pinned.is_empty() or int(s.act) > 1
 		"sent_report":
@@ -41,15 +43,36 @@ static func done(cond: String, s: Dictionary, view: String) -> bool:
 	return false
 
 
-## Текущий шаг: первый не выполненный и не подтверждённый; {} — обучение пройдено.
+## Можно ли показать шаг сейчас: шаг «проложите маршрут» ждёт недели, где есть выход в город;
+## «переходите к пятнице» и «пройдите маршрут» — запланированного выхода.
+static func ready(cond: String, s: Dictionary, content: Dictionary) -> bool:
+	match cond:
+		"planned_op":
+			return s.phase == "day" and not Campaign.available_ops(s, content).is_empty()
+		"reached_evening":
+			return not s.planned_ops.is_empty()
+		"resolved_op":
+			return not s.planned_ops.is_empty() and s.phase == "evening"
+		# Приколоть сведения можно только к досье: ждём первого установленного кандидата.
+		"pinned_clue":
+			return s.targets.values().any(func(t): return t.unlocked)
+	return true
+
+
+## Текущий шаг: первый не выполненный и не подтверждённый, который можно показать сейчас
+## (шаги про выходы ждут своей недели, остальные идут дальше); {} — показать нечего.
 static func current(content: Dictionary, s: Dictionary, view: String, acked: Array) -> Dictionary:
 	if s.is_empty() or s.get("ending") != null:
 		return {}
+	var waiting := false  # есть отложенный шаг — заключительную записку («ack») рано показывать
 	for st in content.get("tutorial", []):
-		if acked.has(st.step_id):
+		if acked.has(st.step_id) or done(st.done, s, view):
 			continue
-		if not done(st.done, s, view):
+		if st.done == "ack" and waiting:
+			return {}
+		if ready(st.done, s, content):
 			return st
+		waiting = true
 	return {}
 
 

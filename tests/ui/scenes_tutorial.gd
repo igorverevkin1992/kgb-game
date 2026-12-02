@@ -50,7 +50,8 @@ func scene_later_save_skips_done_steps() -> void:
 
 func scene_highlight_in_module_goes_to_edge() -> void:
 	# Шаг «карта» при открытых «Входящих»: рамка — на кнопке карты в кромке стола, не над документом.
-	Game.reset_for_test(H.run(H.fresh(), [{"type": "advance_phase"}]))
+	var n := {"type": "advance_phase"}
+	Game.reset_for_test(H.run(H.fresh(), [n, n, n, {"type": "submit_report", "report": "truth"}, n]))  # среда второй недели
 	await _on()
 	Game.settings.tutorial_ack = ["tut_inbox", "tut_clue", "tut_cipher", "tut_day"]
 	Game.settings.help_seen = ["inbox", "map"]
