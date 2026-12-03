@@ -16,13 +16,15 @@ static func build() -> Control:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(ModuleView.header(T.t("module.mice.name"), T.t("board.hint")))
-	var cork := Panel.new()
-	cork.position = Vector2(24, 66)
-	cork.size = Vector2(1488, 672)
-	cork.add_theme_stylebox_override("panel", Style.box(Color("#a37c4f"), Color("#5a3f27"), 12))
-	cork.add_child(Shells.CorkTexture.new(cork.size))
-	cork.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(cork)
+	# Пробка нарисована, только если у модуля нет фотофона (на фото доска уже есть).
+	if ModuleView.photo_texture("mice") == null:
+		var cork := Panel.new()
+		cork.position = Vector2(24, 66)
+		cork.size = Vector2(1488, 672)
+		cork.add_theme_stylebox_override("panel", Style.box(Color("#a37c4f"), Color("#5a3f27"), 12))
+		cork.add_child(Shells.CorkTexture.new(cork.size))
+		cork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(cork)
 	root.add_child(_stack())
 	root.add_child(_dossiers())
 	if Game.last_error != "" and Game.view == "mice":

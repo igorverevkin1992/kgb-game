@@ -56,12 +56,8 @@ static func build() -> Control:
 ## предметы на местах DeskView.OBJECTS. Вечером и ночью — desk_photo_night, если он есть.
 ## Нет файла — стол собирается из фактур и SVG, как раньше.
 const PHOTO_EXT := ["webp", "png", "jpg"]
-## false — стол из SVG даже при наличии фото (образец раскладки для новой генерации).
-static var use_photo := true
-
-
 static func photo_texture() -> Texture2D:
-	if not use_photo:
+	if not Style.use_photo:
 		return null
 	var phase := str(Game.state.get("phase", "morning")) if not Game.state.is_empty() else "morning"
 	var names := ["desk_photo_night", "desk_photo"] if phase in ["evening", "night"] else ["desk_photo"]

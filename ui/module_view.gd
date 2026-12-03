@@ -31,10 +31,33 @@ static func build(view: String) -> Control:
 	sb.shadow_color = Color(0, 0, 0, 0.7)
 	sb.shadow_size = 30
 	frame.add_theme_stylebox_override("panel", sb)
+	# Фотофон модуля (этап 2 реализма): assets/art/module_<модуль>.webp — крупный план предмета.
+	var photo := photo_texture(view)
+	if photo != null:
+		var bg := TextureRect.new()
+		bg.name = "module-photo"
+		bg.texture = photo
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg.size = FRAME.size
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Фото чуть притушено, а сверху — тень под заголовок: светлые надписи модуля читаются.
+		bg.modulate = Color(0.78, 0.76, 0.72)
+		frame.add_child(bg)
+		frame.add_child(Style.gradient(Color(0, 0, 0, 0.72), Color(0, 0, 0, 0.0), Rect2(0, 0, FRAME.size.x, 150)))
 	frame.add_child(_content(view))
 	root.add_child(frame)
 	root.add_child(_edge(view))
 	return root
+
+
+## Фотофон модуля или null — тогда рамка однотонная, как раньше.
+static func photo_texture(view: String) -> Texture2D:
+	for ext in ["webp", "png", "jpg"]:
+		var path := "res://assets/art/module_%s.%s" % [view, ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
 
 
 static func _content(view: String) -> Control:

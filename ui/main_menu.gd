@@ -13,10 +13,34 @@ static func build() -> Control:
 	root.name = "main-menu"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var dim := ColorRect.new()
+	# Под меню — кабинет: на фотокадре стол виден в полумраке, слева тень под пункты меню.
 	dim.color = Color(0.03, 0.025, 0.02, 0.93)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(dim)
+	var photo := DeskView.photo_texture()
+	if photo != null:
+		# Чистый кадр кабинета без ярлыков и календаря, в полумраке.
+		dim.color.a = 1.0
+		var bg := TextureRect.new()
+		bg.texture = photo
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.size = Vector2(1600, 900)
+		bg.modulate = Color(0.34, 0.32, 0.3)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(bg)
+		var shade := Style.gradient(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.0), Rect2(0, 0, 1600, 900))
+		var g := Gradient.new()
+		g.set_color(0, Color(0.02, 0.015, 0.01, 0.85))
+		g.set_color(1, Color(0.02, 0.015, 0.01, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill_from = Vector2(0.1, 0.5)
+		gt.fill_to = Vector2(0.75, 0.5)
+		shade.texture = gt
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(shade)
 
 	# Заголовок и пункты меню слева.
 	var v := Style.vbox(10)

@@ -123,7 +123,40 @@ static func paper_button(text: String, name := "") -> Button:
 	return button(text, name, INK, Color(0, 0, 0, 0), INK)
 
 
+## Где предмет на фотокадре стола (координаты сцены 1600×900): вместо SVG — вырезка из фото.
+const PHOTO_CROPS := {
+	"map": Rect2(45, 350, 535, 440), "corkboard": Rect2(750, 24, 312, 262), "corkboard_mini": Rect2(750, 24, 312, 262),
+	"fialka": Rect2(636, 325, 268, 285), "ledger": Rect2(950, 560, 235, 285), "recorder": Rect2(1238, 606, 302, 244),
+	"console": Rect2(1115, 32, 240, 246), "inbox": Rect2(628, 692, 256, 172), "inbox_full": Rect2(628, 692, 256, 172),
+	"archive": Rect2(42, 168, 300, 124), "safe": Rect2(1398, 42, 172, 228), "safe_mini": Rect2(1398, 42, 172, 228),
+}
+
+
+## false — без фотокадров (образец раскладки для новой генерации рендерится из SVG).
+static var use_photo := true
+
+
+## Дневной фотокадр стола или null.
+static func desk_photo() -> Texture2D:
+	if not use_photo:
+		return null
+	for ext in ["webp", "png", "jpg"]:
+		var path := "res://assets/art/desk_photo.%s" % ext
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
+
+
 static func texture(name: String) -> Texture2D:
+	if PHOTO_CROPS.has(name):
+		var photo := desk_photo()
+		if photo != null:
+			var at := AtlasTexture.new()
+			at.atlas = photo
+			var k := photo.get_width() / 1600.0
+			var r: Rect2 = PHOTO_CROPS[name]
+			at.region = Rect2(r.position * k, r.size * k)
+			return at
 	return load("res://assets/art/%s.svg" % name)
 
 

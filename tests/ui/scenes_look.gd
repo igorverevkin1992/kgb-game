@@ -38,7 +38,7 @@ func scene_look_map() -> void:
 ## Образец раскладки для генерации фотокадра стола (этап 2 реализма): без ярлыков, счётчиков,
 ## календаря, света и ЭЛТ, все предметы в полном цвете. Файл — build/screens/look-layout.png.
 func scene_look_layout() -> void:
-	DeskView.use_photo = false
+	Style.use_photo = false
 	await start()
 	# Лампу, стакан и лоток (в SVG они нарисованы сбоку) скрываем: tools/desk-layout.py дорисует
 	# их видом сверху на чистом столе — без заплаток, которые модель приняла бы за стыки досок.
@@ -57,4 +57,4 @@ func scene_look_layout() -> void:
 					c.visible = false
 	await frames(2)
 	await shot("look-layout")
-	DeskView.use_photo = true
+	Style.use_photo = true
