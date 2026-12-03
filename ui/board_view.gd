@@ -163,8 +163,22 @@ static func _dossier(t: Dictionary, ts: Dictionary) -> Control:
 		var st := Style.stamp(T.t("board.approved"), Color("#2f4a8c"), 14, -6)
 		st.name = "stamp-approved"
 		head.add_child(st)
-	v.add_child(head)
-	v.add_child(Style.para(T.loc(t.role), 488, Style.mono(), 13, Style.INK))
+	var role := Style.para(T.loc(t.role), 488, Style.mono(), 13, Style.INK)
+	var photo := Style.portrait(t.target_id, 66, -3.0)
+	if photo != null:
+		# Фото на документы — слева от имени и должности.
+		var top := Style.hbox(12)
+		top.add_child(photo)
+		var tv := Style.vbox(6)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(head)
+		role.custom_minimum_size.x = 400
+		tv.add_child(role)
+		top.add_child(tv)
+		v.add_child(top)
+	else:
+		v.add_child(head)
+		v.add_child(role)
 
 	# Ячейки мотивов Д/И/К/Э.
 	var row := Style.hbox(6)

@@ -147,6 +147,47 @@ static func desk_photo() -> Texture2D:
 	return null
 
 
+## Фото кандидата на документы (assets/art/portrait_<target_id>.webp) в белой рамке отпечатка,
+## чуть повёрнуто, со скрепкой. Нет файла — null (место под фото не занимаем).
+static func portrait(target_id: String, w: float, tilt := -2.0) -> Control:
+	var path := "res://assets/art/portrait_%s.webp" % target_id
+	if not ResourceLoader.exists(path):
+		return null
+	var h := w * 4.0 / 3.0
+	var holder := Control.new()
+	holder.name = "portrait-" + target_id
+	holder.custom_minimum_size = Vector2(w + 10, h + 12)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var print_card := Panel.new()
+	var sb := box(Color("#f3efe4"), Color(0, 0, 0, 0), 0, 0, 0)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 5
+	sb.shadow_offset = Vector2(2, 3)
+	print_card.add_theme_stylebox_override("panel", sb)
+	print_card.position = Vector2(2, 4)
+	print_card.size = Vector2(w + 6, h + 6)
+	print_card.pivot_offset = print_card.size / 2
+	print_card.rotation_degrees = tilt
+	print_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var photo := TextureRect.new()
+	photo.texture = load(path)
+	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	photo.position = Vector2(3, 3)
+	photo.size = Vector2(w, h)
+	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	print_card.add_child(photo)
+	holder.add_child(print_card)
+	# Скрепка сверху.
+	var clip := ColorRect.new()
+	clip.color = Color("#9aa0a3")
+	clip.position = Vector2(w * 0.62, 0)
+	clip.size = Vector2(6, 22)
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(clip)
+	return holder
+
+
 static func texture(name: String) -> Texture2D:
 	if PHOTO_CROPS.has(name):
 		var photo := desk_photo()

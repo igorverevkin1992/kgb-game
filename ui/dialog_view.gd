@@ -92,6 +92,9 @@ static func _meeting(s: Dictionary) -> Control:
 	v.position = Vector2(RIGHT_X, TOP)
 	v.custom_minimum_size = Vector2(RIGHT_W, 0)
 	var head := Style.hbox(16)
+	var mp := Style.portrait(m.target_id, 54, 2.0)
+	if mp != null:
+		head.add_child(mp)
 	head.add_child(Style.label("%s · %s" % [T.loc(Meeting.person_name(c, d)), T.loc(d.title)], Style.form(true), 20, Style.PAPER))
 	v.add_child(head)
 	var bars := Style.hbox(24)
@@ -356,11 +359,14 @@ static func _candidates(s: Dictionary) -> Control:
 		var p := Style.panel(Color(Style.PAPER, 0.1), 14, Color(Style.PAPER, 0.3), 1)
 		p.name = "candidate-" + t.target_id
 		var row := Style.hbox(16)
+		var cp := Style.portrait(t.target_id, 48, -2.0)
+		if cp != null:
+			row.add_child(cp)
 		var info := Style.vbox(4)
 		info.add_child(Style.label(T.loc(t.name), Style.form(true), 18, Style.PAPER))
 		var status := T.t("dialog.recruited") if ts.recruited else (T.t("dialog.lost") if ts.lost else T.t("dialog.state", {"r": ts.rapport, "a": ts.paranoia}))
 		info.add_child(Style.label(status, Style.mono(), 13, Color(Style.PAPER, 0.75)))
-		info.custom_minimum_size.x = 560
+		info.custom_minimum_size.x = 560 if cp == null else 496
 		row.add_child(info)
 		if ts.recruited and not ts.lost:
 			row.add_child(_handling_slot(s, c, t))

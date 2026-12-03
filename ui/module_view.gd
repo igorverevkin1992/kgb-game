@@ -42,7 +42,10 @@ static func build(view: String) -> Control:
 		bg.size = FRAME.size
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# Фото чуть притушено, а сверху — тень под заголовок: светлые надписи модуля читаются.
-		bg.modulate = Color(0.78, 0.76, 0.72)
+		# Светлые фоны (крышка магнитофона, ящик картотеки) притушены сильнее: мелкие подсказки
+		# модуля написаны бледным шрифтом.
+		var dim: float = {"dialog": 0.5, "counterintel": 0.6}.get(view, 0.78)
+		bg.modulate = Color(dim, dim * 0.97, dim * 0.92)
 		frame.add_child(bg)
 		frame.add_child(Style.gradient(Color(0, 0, 0, 0.72), Color(0, 0, 0, 0.0), Rect2(0, 0, FRAME.size.x, 150)))
 	frame.add_child(_content(view))
