@@ -5,9 +5,10 @@
 и «Baltimore» (1984) в сетку игровых миль и сохраняет два листа для модуля карты:
   assets/art/map_region.webp — «Вашингтон и пригороды» (MapCanvas.VIEW),
   assets/art/map_center.webp — «Центр города» (MapCanvas.CENTER).
+Английские подписи листов заменяются русскими по разметке tools/map-labels.json.
 С ключом --sites пересчитывает pos точек в content/map/sites.json из настоящих координат (GEO ниже).
 
-    pip install rasterio pyproj
+    pip install rasterio pyproj opencv-python-headless fonttools brotli
     python3 tools/map-build.py <папка с листами .tif> [--sites]
 
 Листы: prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/ (имена — в SHEETS).
@@ -110,6 +111,138 @@ def render(folder, rect, width):
     return ImageChops.multiply(img, Image.new("RGB", img.size, (240, 230, 204)))
 
 
+FONTS = {"b": "700-normal", "r": "400-normal", "c": "400-normal", "i": "400-italic"}
+_CMAP = {}
+
+
+def _font_files(style):
+    """Кириллический файл PT Serif и латинский запасной (в нём дефис, точка, цифры)."""
+    base = os.path.join(ROOT, "assets", "fonts", "pt-serif-%s-" + FONTS[style] + ".woff2")
+    return base % "cyrillic", base % "latin"
+
+
+def _has(path, ch):
+    if path not in _CMAP:
+        from fontTools.ttLib import TTFont
+        _CMAP[path] = set(TTFont(path).getBestCmap().keys())
+    return ord(ch) in _CMAP[path]
+
+
+class _Font:
+    """Шрифт с запасным файлом: символа нет в кириллическом — берём из латинского."""
+    def __init__(self, style, size):
+        from PIL import ImageFont
+        cyr, lat = _font_files(style)
+        self.cyr, self.size = cyr, size
+        self.f = (ImageFont.truetype(cyr, size), ImageFont.truetype(lat, size))
+
+    def pick(self, ch):
+        return self.f[0] if _has(self.cyr, ch) else self.f[1]
+
+    def getlength(self, text):
+        return sum(self.pick(ch).getlength(ch) for ch in text)
+
+    def draw(self, d, xy, text, **kw):
+        x, y = xy
+        for ch in text:
+            f = self.pick(ch)
+            d.text((x, y), ch, font=f, **kw)
+            x += f.getlength(ch)
+INK = {"b": (28, 24, 20), "r": (34, 30, 26), "c": (34, 30, 26), "i": (40, 110, 150)}
+
+
+def _lines_options(text):
+    """Варианты разбивки подписи: в одну строку или в две по пробелу/дефису."""
+    opts = [[text]]
+    words = text.split(" ")
+    for i in range(1, len(words)):
+        opts.append([" ".join(words[:i]), " ".join(words[i:])])
+    for i, ch in enumerate(text):
+        if ch == "-":
+            opts.append([text[:i + 1], text[i + 1:]])
+    return opts
+
+
+def _fit(text, style, w, h):
+    best = None
+    for lines in _lines_options(text.upper() if style == "c" else text):
+        lo, hi = 4, 400
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            f = _Font(style, mid)
+            lw = max(f.getlength(l) for l in lines)
+            lh = mid * 1.08 * len(lines)
+            if lw <= w * 0.98 and lh <= h * 0.95:
+                lo = mid
+            else:
+                hi = mid - 1
+        if best is None or lo > best[0]:
+            best = (lo, lines)
+    size, lines = best
+    return _Font(style, size), lines, size
+
+
+def relabel(img, labels, scale):
+    """Стирает английскую подпись в повёрнутом прямоугольнике и пишет русскую.
+    labels — [текст, cx, cy, w, h, угол, стиль] в пикселях листа шириной 2400; scale — во сколько
+    раз этот рендер больше листа разметки."""
+    import cv2
+    from PIL import ImageDraw
+    a = np.asarray(img).copy()
+    for text, cx, cy, w, h, ang, style in labels:
+        cx, cy, w, h = cx * scale, cy * scale, w * scale, h * scale
+        box = cv2.boxPoints(((cx, cy), (w, h), ang)).astype(np.int32)
+        area = np.zeros(a.shape[:2], np.uint8)
+        cv2.fillPoly(area, [box], 255)
+        f = a.astype(int)
+        lum = f.mean(2)
+        # Краска надписи: тёмные серо-чёрные пиксели (и края букв), у воды — синие.
+        ink = (lum < 155) & ((f.max(2) - f.min(2)) < 75)
+        if style == "i":
+            ink |= (f[..., 2] > f[..., 0] + 15) & (lum < 190)
+        mask = ((ink & (area > 0)) * 255).astype(np.uint8)
+        # Узкая маска (буквы и их сглаженные края) и заливка по ближайшим пикселям: улицы под
+        # подписью продолжаются, мутных пятен меньше, чем от широкой маски.
+        mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=max(1, int(round(scale))))
+        a = cv2.inpaint(a, mask, max(3, int(3 * scale)), cv2.INPAINT_NS)
+    out = Image.fromarray(a)
+    for text, cx, cy, w, h, ang, style in labels:
+        cx, cy, w, h = cx * scale, cy * scale, w * scale, h * scale
+        if text == "":
+            continue
+        font, lines, size = _fit(text, style, w, h)
+        if size < 5:
+            continue
+        layer = Image.new("RGBA", (int(w) + 40, int(h) + 40), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        lh = size * 1.08
+        top = (layer.height - lh * len(lines)) / 2
+        for i, line in enumerate(lines):
+            lw = font.getlength(line)
+            font.draw(d, ((layer.width - lw) / 2, top + i * lh), line, fill=INK[style] + (255,),
+                stroke_width=max(1, size // 9), stroke_fill=(236, 226, 200, 170))
+        layer = layer.rotate(-ang, resample=Image.BICUBIC, expand=True)
+        out.paste(layer, (int(cx - layer.width / 2), int(cy - layer.height / 2)), layer)
+    return out
+
+
+def labels_for(rect):
+    """Подписи из tools/map-labels.json, пересчитанные в пиксели листа rect шириной 2400."""
+    data = json.load(open(os.path.join(ROOT, "tools", "map-labels.json"), encoding="utf-8"))
+    out = []
+    for sheet, srect in (("center", CENTER), ("region", VIEW)):
+        k_src = 2400 / srect[2]
+        k_dst = 2400 / rect[2]
+        for text, cx, cy, w, h, ang, style in data.get(sheet, []):
+            mx, my = srect[0] + cx / k_src, srect[1] + cy / k_src
+            px, py = (mx - rect[0]) * k_dst, (my - rect[1]) * k_dst
+            sw, sh = w / k_src * k_dst, h / k_src * k_dst
+            if (sheet != "region" and rect != CENTER and sh < 18) or sh < 6 or not (-sw < px < 2400 + sw and -sh < py < 2400 * rect[3] / rect[2] + sh):
+                continue
+            out.append([text, px, py, sw, sh, ang, style])
+    return out
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -127,8 +260,11 @@ def main():
             f.write("\n")
         print("точки пересчитаны:", p)
     art = os.path.join(ROOT, "assets", "art")
-    render(folder, VIEW, 2400).save(os.path.join(art, "map_region.webp"), quality=86)
-    render(folder, CENTER, 2400).save(os.path.join(art, "map_center.webp"), quality=86)
+    # Рендер вдвое крупнее листа: подписи стираются и пишутся чище, потом уменьшаем.
+    for name, rect in (("map_region", VIEW), ("map_center", CENTER)):
+        img = render(folder, rect, 4800)
+        img = relabel(img, labels_for(rect), 2.0)
+        img.resize((2400, int(round(2400 * rect[3] / rect[2]))), Image.LANCZOS).save(os.path.join(art, name + ".webp"), quality=86)
     print("листы карты сохранены")
 
 

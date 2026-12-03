@@ -611,6 +611,17 @@ func set_map_operative(id: String) -> void:
 
 
 func set_sdr_run(run: Dictionary) -> void:
+	# Выезд начинается: если весь маршрут и объект — в центре города, карта сразу в центре.
+	if sdr_run.is_empty() and not run.is_empty() and state.routes.has(run.op_id):
+		var ids: Array = state.routes[run.op_id].stops.duplicate()
+		var op: Dictionary = Campaign.op_by_id(content, run.op_id)
+		ids.append(op.get("location", {}).get("site_id", ""))
+		var all_center := true
+		for id in ids:
+			var st = MapGeo.site(content, id)
+			if st != null and not MapCanvas.in_center(st):
+				all_center = false
+		map_zoom = "center" if all_center else "region"
 	sdr_run = run
 	changed.emit()
 
