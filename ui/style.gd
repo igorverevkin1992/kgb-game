@@ -123,6 +123,17 @@ static func paper_button(text: String, name := "") -> Button:
 	return button(text, name, INK, Color(0, 0, 0, 0), INK)
 
 
+static var _tex_cache := {}
+
+
+## Картинка из assets с кэшем: фото сжаты (WebP внутри пакета), и без кэша каждая перестройка
+## экрана распаковывала бы их заново.
+static func tex(path: String) -> Texture2D:
+	if not _tex_cache.has(path):
+		_tex_cache[path] = load(path)
+	return _tex_cache[path]
+
+
 ## Где предмет на фотокадре стола (координаты сцены 1600×900): вместо SVG — вырезка из фото.
 const PHOTO_CROPS := {
 	"map": Rect2(45, 350, 535, 440), "corkboard": Rect2(750, 24, 312, 262), "corkboard_mini": Rect2(750, 24, 312, 262),
@@ -143,7 +154,7 @@ static func desk_photo() -> Texture2D:
 	for ext in ["webp", "png", "jpg"]:
 		var path := "res://assets/art/desk_photo.%s" % ext
 		if ResourceLoader.exists(path):
-			return load(path)
+			return tex(path)
 	return null
 
 
@@ -170,7 +181,7 @@ static func portrait(target_id: String, w: float, tilt := -2.0) -> Control:
 	print_card.rotation_degrees = tilt
 	print_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var photo := TextureRect.new()
-	photo.texture = load(path)
+	photo.texture = tex(path)
 	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	photo.position = Vector2(3, 3)
@@ -216,7 +227,7 @@ static func art(name: String, rect: Rect2) -> TextureRect:
 ## Фотофактура (assets/textures, CC0), перекрашенная умножением на tint и заполняющая прямоугольник.
 static func surface(name: String, r: Rect2, tint: Color) -> TextureRect:
 	var tr := TextureRect.new()
-	tr.texture = load("res://assets/textures/%s.jpg" % name)
+	tr.texture = tex("res://assets/textures/%s.jpg" % name)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tr.position = r.position
@@ -248,7 +259,7 @@ static func paper(c: CanvasItem, kind := "") -> CanvasItem:
 		var m: ShaderMaterial = material("paper").duplicate()
 		var path := "res://assets/textures/paper_%s.webp" % kind
 		if kind != "" and ResourceLoader.exists(path):
-			m.set_shader_parameter("photo", load(path))
+			m.set_shader_parameter("photo", tex(path))
 			m.set_shader_parameter("photo_amount", 1.0)
 		_materials[key] = m
 	c.material = _materials[key]

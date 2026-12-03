@@ -128,13 +128,17 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   `project.godot`. Материалы для магазинов и Next Fest — `docs/store/`, workflow «Store».
   Каталог данных — `user://` = `%APPDATA%\GodShpionov` (`custom_user_dir_name`). Сборка для
   тестеров — тег `playtest-N` (workflow «Playtest», архив в Releases); памятки `docs/playtest.md`, `docs/steam.md`.
+  VK Play (шаг 18): пресеты «Windows VK Play» и «Windows VK Play Demo» (признак `vkplay`, `Game.vkplay_build`,
+  `Game.platform_name`, `Game.has_store_page`), `tools/export.sh vkplay` → `build/vkplay*/` с ID эмуляции
+  Steam из `project.godot` (`[vkplay] emulation_id`, `store_url`). Фото в `assets/` импортируются со
+  сжатием (`compress/mode=1`) — новым картинкам ставить так же; `build/.gdignore` создают скрипты.
 
 ## Язык: сейчас только русская версия
 Весь видимый текст — по-русски, без латиницы (тест `tests/test_russian.gd`; разрешены `{x}`,
 римские цифры и, только в листах архива, английский термин в скобках — «MICE (Money, …)»;
 на подложке оперативной карты (топокарты USGS) подписи переведены, мелкие посёлки и номера дорог — английские). Все символы должны быть в шрифтах PT (тест `tests/test_fonts.gd`): стрелок → ←
 там нет — используем « » и тире. Английская версия позже (`i18n/en.json` заморожен).
-Исключения (подставляются из кода, не из `ru.json`): клавиши `[Esc]`, `[F8]` и название платформы Steam.
+Исключения (подставляются из кода, не из `ru.json`): клавиши `[Esc]`, `[F8]` и название платформы (Steam, VK Play).
 
 Глоссарий (внутренние id в коде прежние: `mice`, `sdr`, `sog_heat`, `act`, `clue`, `target`):
 - Тексты — в стиле документов ПГУ КГБ 80-х: «указание Центра», «шифртелеграмма», «справка»,

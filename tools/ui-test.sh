@@ -3,6 +3,8 @@
 #   tools/ui-test.sh [фильтр]
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# build/ — скриншоты и сборки: Godot не должен их импортировать как ресурсы.
+mkdir -p build && touch build/.gdignore
 G=$(tools/get-godot.sh)
 LOG=$(mktemp)
 # Сначала — компилируются ли все скрипты (скрипт с ошибкой в сцене заставляет Godot висеть).

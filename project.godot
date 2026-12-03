@@ -22,6 +22,14 @@ Game="*res://ui/game.gd"
 ; App ID полной игры в Steam (после регистрации страницы): кнопка «В список желаемого» в демоверсии.
 full_app_id=0
 
+[vkplay]
+
+; Сборка для VK Play (признак vkplay): «Эмуляция Steam» — ID из кабинета разработчика VK Play
+; кладётся в steam_appid.txt рядом с .exe (tools/export.sh vkplay). 0 — пока нет, кладётся 480.
+emulation_id=0
+; Страница полной игры на VK Play: кнопка «В список желаемого» в демоверсии VK Play.
+store_url=""
+
 [display]
 
 window/size/viewport_width=1600

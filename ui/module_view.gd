@@ -59,7 +59,7 @@ static func photo_texture(view: String) -> Texture2D:
 	for ext in ["webp", "png", "jpg"]:
 		var path := "res://assets/art/module_%s.%s" % [view, ext]
 		if ResourceLoader.exists(path):
-			return load(path)
+			return Style.tex(path)
 	return null
 
 

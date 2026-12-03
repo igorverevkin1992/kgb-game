@@ -410,7 +410,7 @@ static func _settings_tab(v: VBoxContainer) -> void:
 	box.add_child(Style.para(T.t("settings.telemetryHint", {"key": "[F8]"}), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
 	# Сборка и Steam — для отчётов тестеров.
 	var steam_status: String = Game.steam.status if Game.steam != null else "absent"
-	var build := Style.label(T.t("settings.build", {"version": ProjectSettings.get_setting("application/config/version", ""), "platform": "Steam", "steam": T.t("steam." + steam_status)}), Style.mono(), 12, Color(Style.INK, 0.6))
+	var build := Style.label(T.t("settings.build", {"version": ProjectSettings.get_setting("application/config/version", ""), "platform": Game.platform_name(), "steam": T.t("steam." + steam_status)}), Style.mono(), 12, Color(Style.INK, 0.6))
 	build.name = "build-info"
 	box.add_child(build)
 	# Переключатель языка вернётся вместе с английской версией (см. docs/plan.md).
@@ -478,7 +478,7 @@ static func ending() -> Control:
 	# Конец демоверсии: в демоверсии — страница полной игры, в полной игре — продолжить.
 	if e == Campaign.DEMO_END:
 		if Game.demo_build:
-			if int(ProjectSettings.get_setting("steam/full_app_id", 0)) > 0:
+			if Game.has_store_page():
 				var wb := Style.paper_button(T.t("ending.wishlist"), "ending-wishlist")
 				wb.pressed.connect(Game.open_store)
 				row.add_child(wb)

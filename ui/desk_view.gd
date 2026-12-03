@@ -65,7 +65,7 @@ static func photo_texture() -> Texture2D:
 		for ext in PHOTO_EXT:
 			var path := "res://assets/art/%s.%s" % [n, ext]
 			if ResourceLoader.exists(path):
-				return load(path)
+				return Style.tex(path)
 	return null
 
 
@@ -104,7 +104,7 @@ static func _patch(room: Control, name: String, night: bool) -> void:
 		if ResourceLoader.exists(path):
 			var tr := TextureRect.new()
 			tr.name = "patch-" + name
-			tr.texture = load(path)
+			tr.texture = Style.tex(path)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_SCALE
 			tr.position = PATCH_RECTS[name].position

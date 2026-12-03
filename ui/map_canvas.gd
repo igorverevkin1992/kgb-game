@@ -33,7 +33,7 @@ func _init(p_route: Array, p_target: String, p_selectable: bool, p_progress: int
 	rect = CENTER if zoom == "center" else VIEW
 	k = W / rect.size.x
 	var path := "res://assets/art/map_%s.webp" % zoom
-	topo = load(path) if ResourceLoader.exists(path) else null
+	topo = Style.tex(path) if ResourceLoader.exists(path) else null
 	route = p_route
 	target_id = p_target
 	selectable = p_selectable

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Сборки игры: tools/export.sh windows | demo | web | all
+# Сборки игры: tools/export.sh windows | demo | vkplay | web | all
 #   windows → build/windows/GodShpionov.exe, demo → build/windows-demo/GodShpionovDemo.exe
-#   (признак demo: кампания заканчивается после фазы campaign.demo.last_act), web → build/web/.
+#   (признак demo: кампания заканчивается после фазы campaign.demo.last_act), web → build/web/,
+#   vkplay → build/vkplay/ и build/vkplay-demo/ (признак vkplay: «Эмуляция Steam» VK Play — в
+#   steam_appid.txt ID эмуляции из project.godot, vkplay/emulation_id; ссылки — на страницу VK Play).
 # Windows-сборки — на шаблоне GodotSteam (Godot со встроенным Steam, tools/get-godotsteam.sh), если
 # он доступен; рядом кладутся steam_api64.dll и steam_appid.txt. Без шаблона — сборка без Steam.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# build/ — скриншоты и сборки: Godot не должен их импортировать как ресурсы.
+mkdir -p build && touch build/.gdignore
 G=$(tools/get-godot.sh templates)
 what=${1:-all}
 code=0
@@ -26,12 +30,12 @@ use_steam_template() {
   fi
 }
 
-build_windows() {  # пресет, папка, файл
+build_windows() {  # пресет, папка, файл [App ID]
   mkdir -p "$2"
   if [ -n "$steam_tpl" ]; then
     cp "$(dirname "$steam_tpl")/steam_api64.dll" "$2/"
     # Для проверки Steam Overlay без своей страницы в Steam: тестовое приложение Valve «Spacewar» (480).
-    echo 480 > "$2/steam_appid.txt"
+    echo "${4:-480}" > "$2/steam_appid.txt"
   fi
   timeout 600 "$G" --headless --path . --export-release "$1" "$2/$3" 2>&1 | grep -vE "audio|   at: " | tail -5 || true
   [ -f "$2/$3" ] && ls -la "$2/" || code=1
@@ -41,6 +45,15 @@ if [ "$what" = windows ] || [ "$what" = demo ] || [ "$what" = all ]; then
   use_steam_template
   if [ "$what" != demo ]; then build_windows "Windows Desktop" build/windows GodShpionov.exe; fi
   if [ "$what" != windows ]; then build_windows "Windows Demo" build/windows-demo GodShpionovDemo.exe; fi
+  [ -f "$preset.bak" ] && mv -f "$preset.bak" "$preset"
+  trap - EXIT
+fi
+if [ "$what" = vkplay ] || [ "$what" = all ]; then
+  vk_id=$(sed -n 's/^emulation_id=\([0-9]*\).*/\1/p' project.godot | head -1)
+  [ -z "$vk_id" ] || [ "$vk_id" = 0 ] && { echo "⚠ VK Play: ID эмуляции Steam не задан (project.godot, vkplay/emulation_id) — кладу 480"; vk_id=480; }
+  use_steam_template
+  build_windows "Windows VK Play" build/vkplay GodShpionov.exe "$vk_id"
+  build_windows "Windows VK Play Demo" build/vkplay-demo GodShpionovDemo.exe "$vk_id"
   [ -f "$preset.bak" ] && mv -f "$preset.bak" "$preset"
   trap - EXIT
 fi

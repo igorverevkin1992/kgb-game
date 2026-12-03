@@ -45,3 +45,21 @@ func scene_demo_continue_in_full_game() -> void:
 	ok(not Campaign.is_demo(Game.state), "отметка демоверсии снята")
 	has_text("phase-card", "Третья фаза операции")
 	ok(not exists("calendar-demo"), "на календаре отметки больше нет")
+
+
+## Демоверсия для VK Play (признак vkplay): кнопка «В список желаемого» ведёт на страницу VK Play,
+## в настройках платформа — VK Play.
+func scene_vkplay_demo_end_and_platform() -> void:
+	Game.reset_for_test(_demo_end())
+	Game.demo_build = true
+	Game.vkplay_build = true
+	ProjectSettings.set_setting("vkplay/store_url", "https://vkplay.ru/play/game/example")
+	Game.changed.emit()
+	await frames()
+	ok(exists("ending-wishlist"), "в демоверсии VK Play — кнопка страницы полной игры")
+	eq(Game.platform_name(), "VK Play")
+	ProjectSettings.set_setting("vkplay/store_url", "")
+	Game.changed.emit()
+	await frames()
+	ok(not exists("ending-wishlist"), "без страницы VK Play кнопки нет")
+	Game.vkplay_build = false

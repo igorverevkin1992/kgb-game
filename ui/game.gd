@@ -22,6 +22,9 @@ var settings := DEFAULT_SETTINGS.duplicate(true)
 var sound: SoundBank = null
 ## Сборка демоверсии (экспорт «Windows Demo» с признаком demo); тесты задают сами.
 var demo_build := OS.has_feature("demo")
+## Сборка для VK Play (признак vkplay): Steam работает через «Эмуляцию Steam» VK Play, ссылки на
+## магазин ведут на страницу VK Play.
+var vkplay_build := OS.has_feature("vkplay")
 ## Steam (GodotSteam в Windows-сборке; без него — заглушка) и журнал плейтеста.
 var steam: SteamBridge = null
 var telemetry: Telemetry = null
@@ -158,6 +161,7 @@ func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	Saves.persist(storage, null, state, content)
 	debug_act = 0
 	demo_build = false
+	vkplay_build = false
 	settings = DEFAULT_SETTINGS.duplicate(true)
 	menu_open = false
 	menu_page = ""
@@ -283,8 +287,25 @@ func continue_full() -> void:
 	changed.emit()
 
 
-## Демоверсия: страница полной игры в магазине (оверлей Steam или браузер).
+## Название платформы для служебной строки (подставляется из кода, не из ru.json).
+func platform_name() -> String:
+	return "VK Play" if vkplay_build else "Steam"
+
+
+## Есть ли куда вести из демоверсии: App ID Steam или страница VK Play.
+func has_store_page() -> bool:
+	if vkplay_build:
+		return str(ProjectSettings.get_setting("vkplay/store_url", "")) != ""
+	return int(ProjectSettings.get_setting("steam/full_app_id", 0)) > 0
+
+
+## Демоверсия: страница полной игры в магазине (оверлей Steam, страница VK Play или браузер).
 func open_store() -> void:
+	if vkplay_build:
+		var url := str(ProjectSettings.get_setting("vkplay/store_url", ""))
+		if url != "":
+			OS.shell_open(url)
+		return
 	if steam != null:
 		steam.open_store(int(ProjectSettings.get_setting("steam/full_app_id", 0)))
 
