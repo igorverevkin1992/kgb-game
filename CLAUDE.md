@@ -109,6 +109,8 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
     `tools/desk-map.py` — тот же фрагмент на бумажной карте фотокадра стола), два масштаба
     (`MapCanvas.VIEW`/`CENTER`, `Game.map_zoom`, кнопки `map-zoom-*`, рамка `map-center-area`; выезд
     по центру открывается сразу в центре — `Game.set_sdr_run`).
+    Варианты кадра — заплатки `desk_patch_*` (`tools/desk-patch.py`, `DeskView._patch`: пустой лоток, пульт под
+    чехлом); бумага документов — фотофактуры `assets/textures/paper_<вид>.webp` (`Style.paper(узел, вид)`).
     Портреты кандидатов — `assets/art/portrait_<target_id>.webp` (`Style.portrait`: досье, «Тембр»).
     Перечень ассетов — `docs/assets.md`;
   - `style.gd` — палитра, шрифты PT (кириллица + латинский запасной файл), фабрики элементов;

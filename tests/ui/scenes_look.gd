@@ -12,6 +12,8 @@ func scene_look_desk() -> void:
 		ok(exists("desk-photo"), "стол — фотокадр")
 		ok(node("desk-object-counterintel").find_child("veil", false, false).color.a > 0.3, "закрытый предмет притенён")
 		ok(node("desk-object-map").find_child("veil", false, false).color.a == 0.0, "открытый — без вуали")
+		ok(exists("patch-console_covered"), "пульт до третьей фазы — под чехлом")
+		eq(exists("patch-inbox_empty"), Cipher.unread_mail(Game.state, Game.content).is_empty(), "лоток пуст, только когда нет новой почты")
 	await shot("look-desk")
 	await start([NEXT, NEXT, NEXT])
 	await shot("look-desk-night")

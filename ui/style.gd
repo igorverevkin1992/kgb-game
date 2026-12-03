@@ -240,8 +240,18 @@ static func material(name: String) -> ShaderMaterial:
 
 
 ## Лист бумаги: фактура волокон поверх цвета подложки (только сам лист, не текст на нём).
-static func paper(c: CanvasItem) -> CanvasItem:
-	c.material = material("paper")
+## kind — фотофактура: "form" (машинописный бланк), "news" (газетная бумага), "notebook" (блокнот,
+## письмо); нет файла assets/textures/paper_<kind>.webp — только шумовая фактура.
+static func paper(c: CanvasItem, kind := "") -> CanvasItem:
+	var key := "paper_" + kind
+	if not _materials.has(key):
+		var m: ShaderMaterial = material("paper").duplicate()
+		var path := "res://assets/textures/paper_%s.webp" % kind
+		if kind != "" and ResourceLoader.exists(path):
+			m.set_shader_parameter("photo", load(path))
+			m.set_shader_parameter("photo_amount", 1.0)
+		_materials[key] = m
+	c.material = _materials[key]
 	return c
 
 

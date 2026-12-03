@@ -78,6 +78,13 @@ static func _build_photo(room: Control, photo: Texture2D) -> void:
 	bg.size = Vector2(1600, 900)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	room.add_child(bg)
+	# Варианты кадра — заплатки поверх фото (tools/desk-patch.py): почты нет — лоток пуст,
+	# пульт ещё не выдан — под чехлом с пломбой.
+	var night := photo.resource_path.contains("night")
+	if Cipher.unread_mail(Game.state, Game.content).is_empty():
+		_patch(room, "inbox_empty", night)
+	if not Game.is_unlocked("counterintel"):
+		_patch(room, "console_covered", night)
 	for v in OBJECTS:
 		room.add_child(_object(v, true))
 	# На фото свой свет лампы. Вечером и ночью без ночного кадра — лёгкий полумрак поверх.
@@ -86,6 +93,25 @@ static func _build_photo(room: Control, photo: Texture2D) -> void:
 		room.add_child(_lighting(true))
 	room.add_child(_plaque(true))
 	room.add_child(Calendar.build())
+
+
+const PATCH_RECTS := {"inbox_empty": Rect2(600, 640, 310, 250), "console_covered": Rect2(1095, 18, 280, 280)}
+
+
+static func _patch(room: Control, name: String, night: bool) -> void:
+	for n in (["desk_patch_%s_night" % name] if night else []) + ["desk_patch_%s" % name]:
+		var path := "res://assets/art/%s.webp" % n
+		if ResourceLoader.exists(path):
+			var tr := TextureRect.new()
+			tr.name = "patch-" + name
+			tr.texture = load(path)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_SCALE
+			tr.position = PATCH_RECTS[name].position
+			tr.size = PATCH_RECTS[name].size
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			room.add_child(tr)
+			return
 
 
 static func _plaque(photo := false) -> Control:

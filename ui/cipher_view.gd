@@ -62,6 +62,7 @@ static func _selected(dirs: Array) -> Dictionary:
 static func _notebook(act: int, week: int) -> Control:
 	var p := Style.panel(Color("#e8dcb4"), 20, Color("#9c8a5c"), 1)
 	p.name = "key-notebook"
+	Style.paper(p, "notebook")
 	var v := Style.vbox(6)
 	v.add_child(Style.label(T.t("cipher.notebook").to_upper(), Style.form(true), 16, Style.INK))
 	v.add_child(Style.label(T.t("cipher.notebookPage", {"week": week}), Style.form(), 14, Color(Style.INK, 0.7)))
@@ -196,6 +197,7 @@ static func _rotors(letters: String, is_set: bool) -> Control:
 static func _cipher_tape(cable: Dictionary) -> Control:
 	var p := Style.panel(TAPE, 22)
 	p.name = "cipher-tape"
+	Style.paper(p, "form")
 	var v := Style.vbox(8)
 	v.add_child(Style.label(T.t("cipher.tapeHead", {"week": cable.week}).to_upper(), Style.mono(), 14, Color(Style.INK, 0.65)))
 	var groups := Cipher.cipher_groups(cable)
