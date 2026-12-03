@@ -24,11 +24,23 @@ static func build() -> Control:
 		target_id = Campaign.op_by_id(Game.content, draft.op_id).location.site_id
 
 	var canvas := MapCanvas.new(route, target_id, planning and run.is_empty(), run.step if running else -1,
-		Signals.sog_marks(s.risks.sog_heat), s.site_visits.keys())
+		Signals.sog_marks(s.risks.sog_heat), s.site_visits.keys(), Game.map_zoom)
 	canvas.position = Vector2(24, 70)
-	Style.paper(canvas)
+	if canvas.topo == null:
+		Style.paper(canvas)
 	canvas.stop_clicked.connect(_toggle_stop)
 	root.add_child(canvas)
+	if canvas.topo != null:
+		# Масштаб: общая карта или центр города (там точки Джорджтауна, Арлингтона и центра).
+		var zr := Style.hbox(8)
+		zr.position = Vector2(24, 712)
+		for z in ["region", "center"]:
+			var cur: bool = Game.map_zoom == z
+			var zb := Style.button(T.t("map.zoom." + z), "map-zoom-" + z, Style.INK if cur else Style.PAPER_LIGHT,
+				Style.PAPER_LIGHT if cur else Color(0, 0, 0, 0.55), Color(Style.PAPER, 0.7), 14)
+			zb.pressed.connect(Game.set_map_zoom.bind(z))
+			zr.add_child(zb)
+		root.add_child(zr)
 
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(1088, 70)

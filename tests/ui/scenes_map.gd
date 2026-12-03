@@ -26,6 +26,11 @@ func scene_day_route_by_pins_and_list() -> void:
 	await click("desk-object-map")
 	ok(exists("map-canvas"), "карта")
 	await press("op-op_a1_recon_first_virginia")
+	# Общая карта — настоящая топокарта; точки центра на ней без кнопок, их выбирают в центре.
+	ok(exists("map-center-area") and not exists("site-site_peoples_drug_connecticut"), "центр на общей карте — рамкой")
+	await shot("map-region")
+	await click("map-center-area")
+	ok(exists("site-site_peoples_drug_connecticut"), "в центре — булавки Джорджтауна и Вашингтона")
 	await click("site-site_peoples_drug_connecticut")  # по булавке на карте
 	await click("site-site_georgetown_post_office")
 	await press("stop-site_lee_highway_cleaners")      # из списка

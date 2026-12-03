@@ -1,12 +1,17 @@
 class_name MapCanvas
 extends Control
-## Оперативная карта (рисуется в _draw): Потомак, кольцевая, районы цветом, 25-мильная граница,
-## маршрут и отметки наружки. Поверх булавок — прозрачные кнопки «site-<id>» для кликов и подсказок.
+## Оперативная карта: под ней — настоящая топокарта USGS 1983–1986 (assets/art/map_region.webp,
+## map_center.webp; tools/map-build.py), поверх — 25-мильная граница, маршрут, точки и отметки наружки.
+## Два масштаба: «Вашингтон и пригороды» (VIEW) и «Центр города» (CENTER). Точки центра на общей
+## карте — мелкие и без кнопок, их выбирают в центре. Нет топокарты — рисуется прежняя схема.
+## Поверх булавок — прозрачные кнопки «site-<id>» для кликов и подсказок.
 
 signal stop_clicked(site_id: String)
 
 ## Видимая часть карты в милях. Точки за краем (Лисберг) рисуются стрелкой на краю листа.
 const VIEW := Rect2(5, 7, 36, 22)
+## Центр города: Джорджтаун, Маунт-Алто, Арлингтон до Боллстона, центр Вашингтона. Та же пропорция.
+const CENTER := Rect2(28.6, 15.1, 7.2, 4.4)
 const W := 1040.0
 const DISTRICT_COLORS := [Color("#7a4f9e"), Color("#2f6f8f"), Color("#9a5a22"), Color("#4f7a3a"), Color("#a03b5a"), Color("#3b5a9e"), Color("#6f6f22"), Color("#555555")]
 
@@ -17,10 +22,18 @@ var selectable := false
 var progress := -1
 var marks := 0
 var visited: Array = []
+var zoom := "region"
+var rect := VIEW
 var k := W / VIEW.size.x
+var topo: Texture2D = null
 
 
-func _init(p_route: Array, p_target: String, p_selectable: bool, p_progress: int, p_marks: int, p_visited: Array) -> void:
+func _init(p_route: Array, p_target: String, p_selectable: bool, p_progress: int, p_marks: int, p_visited: Array, p_zoom := "region") -> void:
+	zoom = p_zoom
+	rect = CENTER if zoom == "center" else VIEW
+	k = W / rect.size.x
+	var path := "res://assets/art/map_%s.webp" % zoom
+	topo = load(path) if ResourceLoader.exists(path) else null
 	route = p_route
 	target_id = p_target
 	selectable = p_selectable
@@ -29,7 +42,7 @@ func _init(p_route: Array, p_target: String, p_selectable: bool, p_progress: int
 	visited = p_visited
 	name = "map-canvas"
 	clip_contents = true
-	size = Vector2(W, VIEW.size.y * k)
+	size = Vector2(W, rect.size.y * k)
 	custom_minimum_size = size
 	_add_pin_buttons()
 
@@ -40,17 +53,37 @@ static func district_color(district: String) -> Color:
 
 
 func px(x: float, y: float) -> Vector2:
-	return Vector2((x - VIEW.position.x) * k, (y - VIEW.position.y) * k)
+	return Vector2((x - rect.position.x) * k, (y - rect.position.y) * k)
 
 
 func _clamped(s: Dictionary) -> Dictionary:
-	var x: float = clampf(s.pos.x, VIEW.position.x + 0.5, VIEW.end.x - 0.5)
-	var y: float = clampf(s.pos.y, VIEW.position.y + 0.5, VIEW.end.y - 0.5)
+	var m := 14.0 / k  # отступ от края листа — около 14 пикселей в любом масштабе
+	var x: float = clampf(s.pos.x, rect.position.x + m, rect.end.x - m)
+	var y: float = clampf(s.pos.y, rect.position.y + m, rect.end.y - m)
 	return {"p": px(x, y), "clamped": x != s.pos.x or y != s.pos.y}
+
+
+static func in_center(s: Dictionary) -> bool:
+	return CENTER.has_point(Vector2(s.pos.x, s.pos.y))
+
+
+## Точку видно и можно выбрать в этом масштабе: на общей карте — всё, кроме центра (если есть
+## топокарта), в центре — только точки центра.
+func _interactive(s: Dictionary) -> bool:
+	if topo == null:
+		return true
+	return in_center(s) if zoom == "center" else not in_center(s)
+
+
+## Точка в маршруте, цель или посольство — их рисуем всегда (за краем — стрелкой).
+func _essential(s: Dictionary) -> bool:
+	return route.has(s.site_id) or s.site_id == target_id or s.site_id == Game.content.balance.sdr.embassy_site
 
 
 func _add_pin_buttons() -> void:
 	for s in Game.content.map.sites:
+		if not _interactive(s):
+			continue
 		var c := _clamped(s)
 		var b := Button.new()
 		b.name = "site-" + s.site_id
@@ -67,6 +100,21 @@ func _add_pin_buttons() -> void:
 		if clickable:
 			b.pressed.connect(func(): stop_clicked.emit(s.site_id))
 		add_child(b)
+	# На общей карте — рамка центра: щелчок увеличивает.
+	if topo != null and zoom == "region":
+		var zb := Button.new()
+		zb.name = "map-center-area"
+		zb.flat = true
+		zb.focus_mode = Control.FOCUS_NONE
+		zb.position = px(CENTER.position.x, CENTER.position.y)
+		zb.size = CENTER.size * k
+		zb.tooltip_text = T.t("map.zoom.centerHint")
+		zb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			zb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		zb.pressed.connect(Game.set_map_zoom.bind("center"))
+		add_child(zb)
+		move_child(zb, 0)  # булавки поверх рамки
 
 
 ## Булавка: тень на бумаге, шляпка и блик — вместо плоского кружка.
@@ -78,28 +126,35 @@ func _pin(p: Vector2, rad: float, col: Color) -> void:
 
 func _draw() -> void:
 	var c: Dictionary = Game.content
-	var paper := Color("#d8d6bc")
-	draw_rect(Rect2(Vector2.ZERO, size), paper)
-	for gx in range(int(VIEW.position.x), int(VIEW.end.x) + 1, 2):
-		draw_line(px(gx, VIEW.position.y), px(gx, VIEW.end.y), Color("#b9b79d"), 0.6)
-	for gy in range(int(VIEW.position.y), int(VIEW.end.y) + 1, 2):
-		draw_line(px(VIEW.position.x, gy), px(VIEW.end.x, gy), Color("#b9b79d"), 0.6)
-	# Парки: Рок-Крик и Фокстон.
-	_poly([[34.2, 10], [34.8, 12], [34.6, 14.5], [33.8, 17.2]], Color("#a9b88f", 0.8), k * 0.9)
-	draw_set_transform(px(19.6, 17.6), 0, Vector2(1.6, 1.0))
-	draw_circle(Vector2.ZERO, k, Color("#a9b88f", 0.7))
-	draw_set_transform(Vector2.ZERO)
-	# Потомак.
-	_poly([[0, 9], [8, 8], [14, 9], [20, 10.5], [26, 13], [29, 15.5], [31.5, 17.6], [32.8, 18.4], [33.8, 21], [33.9, 24], [34.5, 30], [35, 32]], Color("#86a6b8"), k * 0.55)
-	# Кольцевая I-495 и шоссе.
-	var ring: Array = []
-	for i in 65:
-		var a := TAU * i / 64.0
-		ring.append([31 + 9.5 * cos(a), 16.5 + 8.8 * sin(a)])
-	_poly(ring, Color("#c49a5a", 0.85), 3)
-	_poly([[0, 21], [15, 21], [24, 19.5], [31, 18.8]], Color("#c49a5a", 0.85), 3)
-	_poly([[3, 11.5], [12, 13], [20, 16.5], [28, 20]], Color("#b7b59a"), 2.2)
-	_poly([[31.4, 9], [32.9, 18.2]], Color("#b7b59a"), 2.2)
+	if topo != null:
+		draw_texture_rect(topo, Rect2(Vector2.ZERO, size), false)
+		if zoom == "region":
+			var cr := Rect2(px(CENTER.position.x, CENTER.position.y), CENTER.size * k)
+			draw_rect(cr, Color(Style.INK, 0.85), false, 2.5)
+			_text(cr.position + Vector2(4, -6), T.t("map.zoom.center"), 13, true)
+	else:
+		var paper := Color("#d8d6bc")
+		draw_rect(Rect2(Vector2.ZERO, size), paper)
+		for gx in range(int(VIEW.position.x), int(VIEW.end.x) + 1, 2):
+			draw_line(px(gx, VIEW.position.y), px(gx, VIEW.end.y), Color("#b9b79d"), 0.6)
+		for gy in range(int(VIEW.position.y), int(VIEW.end.y) + 1, 2):
+			draw_line(px(VIEW.position.x, gy), px(VIEW.end.x, gy), Color("#b9b79d"), 0.6)
+		# Парки: Рок-Крик и Фокстон.
+		_poly([[34.2, 10], [34.8, 12], [34.6, 14.5], [33.8, 17.2]], Color("#a9b88f", 0.8), k * 0.9)
+		draw_set_transform(px(19.6, 17.6), 0, Vector2(1.6, 1.0))
+		draw_circle(Vector2.ZERO, k, Color("#a9b88f", 0.7))
+		draw_set_transform(Vector2.ZERO)
+		# Потомак.
+		_poly([[0, 9], [8, 8], [14, 9], [20, 10.5], [26, 13], [29, 15.5], [31.5, 17.6], [32.8, 18.4], [33.8, 21], [33.9, 24], [34.5, 30], [35, 32]], Color("#86a6b8"), k * 0.55)
+		# Кольцевая I-495 и шоссе.
+		var ring: Array = []
+		for i in 65:
+			var a := TAU * i / 64.0
+			ring.append([31 + 9.5 * cos(a), 16.5 + 8.8 * sin(a)])
+		_poly(ring, Color("#c49a5a", 0.85), 3)
+		_poly([[0, 21], [15, 21], [24, 19.5], [31, 18.8]], Color("#c49a5a", 0.85), 3)
+		_poly([[3, 11.5], [12, 13], [20, 16.5], [28, 20]], Color("#b7b59a"), 2.2)
+		_poly([[31.4, 9], [32.9, 18.2]], Color("#b7b59a"), 2.2)
 
 	# 25-мильная зона вокруг посольства.
 	var embassy = MapGeo.site(c, c.balance.sdr.embassy_site)
@@ -141,6 +196,11 @@ func _draw() -> void:
 	for role in ["stop", "target", "landmark"]:
 		for s in c.map.sites:
 			if s.role != role:
+				continue
+			if not _interactive(s) and not _essential(s):
+				# Точка центра на общей карте — мелкая отметка без подписи.
+				if topo != null and zoom == "region" and in_center(s):
+					draw_circle(px(s.pos.x, s.pos.y), 3.5, Color(Style.INK, 0.8))
 				continue
 			var cl := _clamped(s)
 			var p: Vector2 = cl.p
@@ -191,5 +251,5 @@ func _poly(pts: Array, color: Color, width: float) -> void:
 func _text(p: Vector2, text: String, size_px: int, bold := false) -> void:
 	var f := Style.form(bold)
 	# Обводка цветом бумаги, чтобы подпись читалась поверх линий.
-	draw_string_outline(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 4, Color("#d8d6bc"))
+	draw_string_outline(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 5, Color("#f0e6cc"))
 	draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Style.INK)

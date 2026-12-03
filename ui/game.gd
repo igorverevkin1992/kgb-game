@@ -61,6 +61,8 @@ var board_analysis := ""
 var board_form := {}
 ## Черновик маршрута (день): {op_id, stops}.
 var map_draft := {"op_id": "", "stops": []}
+## Масштаб оперативной карты: "region" — Вашингтон и пригороды, "center" — центр города.
+var map_zoom := "region"
 ## Идущий выезд (вечер): {op_id, step, verdict, marks, result} или пустой словарь.
 var sdr_run := {}
 ## Шифроузел: вкладка (incoming / outgoing), выбранная директива, директива с выставленным
@@ -591,6 +593,11 @@ func set_board_form(field: String, value: String) -> void:
 	changed.emit()
 
 
+func set_map_zoom(zoom: String) -> void:
+	map_zoom = zoom
+	changed.emit()
+
+
 func set_map_draft(op_id: String, stops: Array) -> void:
 	var who: String = map_draft.get("operative", Delegation.RESIDENT) if map_draft.get("op_id", "") == op_id else Delegation.RESIDENT
 	map_draft = {"op_id": op_id, "stops": stops, "operative": who}
@@ -798,6 +805,7 @@ func _clear_ui() -> void:
 	board_analysis = ""
 	board_form = {}
 	map_draft = {"op_id": "", "stops": []}
+	map_zoom = "region"
 	sdr_run = {}
 	cipher_tab = "incoming"
 	cipher_selected = ""

@@ -30,6 +30,7 @@ func scene_look_map() -> void:
 	await start(QUIET + [NEXT])
 	await click("desk-object-map")
 	await press("op-op_a1_recon_first_virginia")
+	await press("map-zoom-center")
 	await click("site-site_peoples_drug_connecticut")
 	await click("site-site_georgetown_post_office")
 	await shot("look-map")
