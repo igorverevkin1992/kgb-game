@@ -5,6 +5,10 @@
 (перспектива по четырём углам рамки), а свет, тени и сгибы берутся с исходного фото.
 
     python3 tools/desk-map.py <исходный кадр> assets/art/desk_photo.webp
+    python3 tools/desk-map.py <ночной исходный кадр> assets/art/desk_photo_night.webp <дневной исходный кадр>
+
+Третий аргумент — дневной кадр для ночного: яркость листа меряется по нему, и ночью карта
+остаётся настолько же темнее, насколько темнее сам лист на ночном фото.
 
 Исходный кадр — desk_photo без замены (храните его: повторный прогон по уже заменённому кадру
 наложит сгибы второй раз). Углы рамки — QUAD, в пикселях сцены 1600×900.
@@ -26,7 +30,7 @@ VIEW = (5.0, 7.0, 36.0, 22.0)
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         print(__doc__)
         sys.exit(1)
     photo = np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(np.float32)
@@ -50,10 +54,15 @@ def main():
     lum = photo.mean(2)
     inside = mask > 0.5
     light = cv2.GaussianBlur(lum, (0, 0), 30 * k)
-    light = light / np.median(light[inside])
+    if len(sys.argv) == 4:
+        day = np.asarray(Image.open(sys.argv[3]).convert("RGB").resize((W, H))).astype(np.float32).mean(2)
+        paper = np.median(cv2.GaussianBlur(day, (0, 0), 30 * k)[inside])
+    else:
+        paper = np.median(light[inside])
+    light = light / paper
     fine = lum - cv2.GaussianBlur(lum, (0, 0), 3 * k)
     creases = np.clip(1.0 + np.minimum(fine, 0) / 120.0, 0.55, 1.0)
-    shade = np.clip(light, 0.6, 1.25) * creases
+    shade = np.clip(light, 0.05, 1.25) * creases
     out = warped * shade[..., None]
     res = photo * (1 - mask[..., None]) + out * mask[..., None]
     Image.fromarray(np.clip(res, 0, 255).astype(np.uint8)).save(sys.argv[2], quality=90)
