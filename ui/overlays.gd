@@ -383,6 +383,13 @@ static func _settings_tab(v: VBoxContainer) -> void:
 	crow.add_child(crt)
 	box.add_child(crow)
 	box.add_child(Style.para(T.t("settings.crtHint"), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
+	box.add_child(_h3(T.t("settings.fullscreen")))
+	var frow := Style.hbox(8)
+	var fs := Style.button(T.t("settings.on") if Game.settings.get("fullscreen", false) else T.t("settings.off"), "fullscreen-toggle", Style.INK, Color(0, 0, 0, 0), Style.INK)
+	fs.pressed.connect(Game.toggle_fullscreen)
+	frow.add_child(fs)
+	box.add_child(frow)
+	box.add_child(Style.para(T.t("settings.fullscreenHint", {"key": "[Alt+Enter]"}), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
 	box.add_child(_h3(T.t("settings.sound")))
 	for k in ["vol_master", "vol_sfx", "vol_ambient"]:
 		var row2 := Style.hbox(8)

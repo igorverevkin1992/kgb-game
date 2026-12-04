@@ -39,6 +39,9 @@ func test_cautious_resident() -> void:
 	ok(end.events.any(func(e): return e.type == "act_completed" and e.act == 1), "акт завершён")
 	eq(end.state.ending, null, "кампания продолжается")
 	eq([end.state.act, end.state.week, end.state.phase], [2, 7, "morning"], "вторая фаза операции, январь 1985 года")
+	# Листы архива «Факт и вымысел» открываются, как только пройдена первая фаза.
+	for id in ["arc_epilogue_fiction", "arc_epilogue_real", "arc_epilogue_simplified"]:
+		ok(Archive.is_open(end.state, Archive.entry_by_id(H.content(), id)), "архив: %s открыт после первой фазы" % id)
 	eq(end.state.risks.moscow_pressure, 3)
 
 

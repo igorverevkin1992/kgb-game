@@ -414,7 +414,7 @@
   "archive.status.fact": "Факт",
   "archive.status.fiction": "Вымысел",
   "archive.status.mixed": "Факт и вымысел",
-  "archive.locked": "Откроется после первой фазы операции",
+  "archive.locked": "Откроется по ходу операции",
   "archive.empty": "Архив пуст.",
   "archive.footer": "Справочник необязателен: на ход операции он не влияет. Читать можно в любой момент.",
   "ending.archive": "Факт и вымысел: эпилог",
@@ -782,5 +782,15 @@
   "map.zoom.region": "Вашингтон и пригороды",
   "map.zoom.center": "Центр города",
   "map.zoom.centerHint": "Увеличить центр города: Джорджтаун, Маунт-Алто, Арлингтон, центр Вашингтона",
-  "dialog.handlingNext": "Следующая встреча — {title}"
+  "dialog.handlingNext": "Следующая встреча — {title}",
+  "archive.locked.act_completed": "Откроется после первой фазы операции",
+  "archive.locked.package_received": "Откроется, когда «Кронос» передаст пробный пакет",
+  "archive.locked.package_accepted": "Откроется, когда пробный пакет «Кроноса» будет принят",
+  "archive.locked.polygraph_scheduled": "Откроется, когда «Кроноса» вызовут на полиграф",
+  "archive.locked.polygraph_result": "Откроется после проверки «Кроноса» на полиграфе",
+  "archive.locked.list_arrested": "Откроется после первого ареста по «Списку»",
+  "archive.locked.decision_made": "Откроется после первого решения по указанию резидента",
+  "archive.locked.ctr_filed": "Откроется, когда банк подаст отчёт о валютной операции (форма 4789)",
+  "settings.fullscreen": "Полный экран",
+  "settings.fullscreenHint": "Переключить полный экран можно в любой момент клавишами {key}."
 }

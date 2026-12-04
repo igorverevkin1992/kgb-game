@@ -151,6 +151,12 @@ func _crt() -> Control:
 
 ## Режим правки текстов: Ctrl+щелчок по любому тексту — раньше, чем щелчок дойдёт до кнопки.
 func _input(event: InputEvent) -> void:
+	# Alt+Enter — полный экран / окно (раньше всего: Enter не должен нажать кнопку под фокусом).
+	if event is InputEventKey and event.pressed and not event.echo and event.alt_pressed \
+			and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		Game.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
 	if not Game.settings.get("author", false) or not Game.author_edit.is_empty():
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and event.ctrl_pressed:

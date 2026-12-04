@@ -41,7 +41,7 @@ static func build() -> Control:
 		for e in items:
 			var open := Archive.is_open(s, e)
 			var on: bool = not cur.is_empty() and e.id == cur.id
-			var text := T.loc(e.title) if open else T.t("archive.lockedFinal" if String(e.get("unlock", "")).contains("ending:") else "archive.locked")
+			var text := T.loc(e.title) if open else _locked_text(String(e.get("unlock", "")))
 			var b := Style.button(text, "archive-entry-" + e.id, Style.INK if on else Style.PAPER, Style.PAPER if on else Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.4), 14)
 			b.custom_minimum_size.x = LEFT_W - 16
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -84,3 +84,11 @@ static func build() -> Control:
 	rs.add_child(p)
 	root.add_child(rs)
 	return root
+
+
+## Подпись закрытого листа — по условию открытия: финал, событие операции или «по ходу операции».
+static func _locked_text(unlock: String) -> String:
+	if unlock.contains("ending:"):
+		return T.t("archive.lockedFinal")
+	var key := "archive.locked." + unlock
+	return T.t(key) if T.has(key) else T.t("archive.locked")

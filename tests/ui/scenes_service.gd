@@ -74,3 +74,22 @@ func scene_text_scale() -> void:
 	await press("inbox-item-cable_a1_w1_file_vargas")
 	await shot("doc-scaled-130")
 	Game.set_text_scale(1.0)
+
+
+## Alt+Enter — полный экран и обратно; выбор запоминается в настройках.
+func scene_alt_enter_fullscreen() -> void:
+	await start()
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_ENTER
+	ev.alt_pressed = true
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await frames(3)
+	ok(Game.settings.fullscreen, "Alt+Enter — полный экран")
+	Input.parse_input_event(ev)
+	await frames(3)
+	ok(not Game.settings.fullscreen, "второй раз — снова окно")
+	await key(KEY_ESCAPE)
+	await press("service-tab-settings")
+	ok(exists("fullscreen-toggle"), "переключатель полного экрана в настройках")
+	await key(KEY_ESCAPE)

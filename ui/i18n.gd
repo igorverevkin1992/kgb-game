@@ -30,6 +30,12 @@ static func t(key: String, params := {}) -> String:
 	return tpl
 
 
+## Есть ли такая строка интерфейса.
+static func has(key: String) -> bool:
+	_load()
+	return _dict.has(key)
+
+
 ## Строка интерфейса без подстановок и её правка (режим правки текстов).
 static func raw(key: String) -> String:
 	_load()

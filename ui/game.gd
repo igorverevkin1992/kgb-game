@@ -14,7 +14,7 @@ var state: Dictionary = {}
 var storage = null
 ## Отладка: стол как в акте N (на сам движок не влияет).
 var debug_act := 0
-const DEFAULT_SETTINGS := {"text_scale": 1.0, "instant_text": false, "crt": true, "vol_master": 80, "vol_sfx": 80, "vol_ambient": 50, "telemetry": true,
+const DEFAULT_SETTINGS := {"text_scale": 1.0, "instant_text": false, "crt": true, "fullscreen": false, "vol_master": 80, "vol_sfx": 80, "vol_ambient": 50, "telemetry": true,
 	"tutorial": true, "tutorial_ack": [], "help_seen": [], "author": false}
 const VOLUME_STEPS := [0, 25, 50, 80, 100]
 var settings := DEFAULT_SETTINGS.duplicate(true)
@@ -545,10 +545,26 @@ func set_setting(key: String, value: Variant) -> void:
 		_prepare_author()
 	if key == "telemetry" and telemetry != null:
 		telemetry.enabled = bool(value)
+	if key == "fullscreen":
+		_apply_window()
 	storage.write(SETTINGS_SLOT, JSON.stringify(settings))
 	_apply_volumes()
 	sfx("click")
 	changed.emit()
+
+
+## Полный экран или окно — по настройке (в тестах и без окна ничего не делаем).
+func _apply_window() -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("web"):
+		return
+	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.get("fullscreen", false) else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != want:
+		DisplayServer.window_set_mode(want)
+
+
+## Alt+Enter — полный экран / окно.
+func toggle_fullscreen() -> void:
+	set_setting("fullscreen", not settings.get("fullscreen", false))
 
 
 func _apply_volumes() -> void:
@@ -864,6 +880,7 @@ func _load_settings() -> void:
 			settings.text_scale = sc
 		settings.instant_text = r.data.get("instant_text", false) == true
 		settings.crt = r.data.get("crt", true) == true
+		settings.fullscreen = r.data.get("fullscreen", false) == true
 		settings.telemetry = r.data.get("telemetry", true) == true
 		settings.tutorial = r.data.get("tutorial", true) == true
 		settings.author = r.data.get("author", false) == true
@@ -875,4 +892,5 @@ func _load_settings() -> void:
 			if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
 				settings[k] = clampi(int(v), 0, 100)
 	_apply_volumes()
+	_apply_window()
 	Style.text_scale = settings.text_scale

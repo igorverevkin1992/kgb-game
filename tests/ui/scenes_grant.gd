@@ -16,6 +16,8 @@ func scene_archive_reference() -> void:
 	await key(KEY_8)
 	ok(exists("module-panel-archive"), "архив открыт")
 	ok(not enabled("archive-entry-arc_epilogue_real"), "эпилог закрыт до конца фазы")
+	has_text("archive-entry-arc_epilogue_real", "после первой фазы операции")
+	has_text("archive-entry-arc_cqt", "вызовут на полиграф")
 	await press("archive-entry-arc_fialka")
 	has_text("archive-text", "десять дисков")
 	eq(node("archive-text").get_meta("status"), "fact")
