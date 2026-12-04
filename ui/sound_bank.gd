@@ -94,6 +94,9 @@ func stream(name: String) -> AudioStream:
 	if _cache.has(name):
 		return _cache[name]
 	var s: AudioStream = _file(name)
+	# Фон и гул — петли, даже если в настройках импорта петля не отмечена.
+	if s is AudioStreamOggVorbis and name in ["room", "tunnel"]:
+		s.loop = true
 	if s == null:
 		s = synth(name)
 	_cache[name] = s

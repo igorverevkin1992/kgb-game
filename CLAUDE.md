@@ -94,7 +94,7 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   - `telemetry.gd` — журнал плейтеста (`Game.telemetry`, user://telemetry/session-*.jsonl, только
     локально; F8 — «застрял здесь»), сводка — `engine/telemetry_summary.gd`;
   - `sound_bank.gd` — звук стола (`Game.sound`, `Game.sfx(имя)`): шины SFX и Ambient, процедурные
-    заглушки, замена файлом `assets/sfx/<имя>.ogg`; `crt.gdshader` — ЭЛТ-эффект (настройка `crt`); реализм (этап 1): фотофактуры CC0 `assets/textures/`
+    записи Freesound CC0 в `assets/sfx/` (`tools/sfx-build.py`, без файла — тихая заглушка, фон без записи не звучит); `crt.gdshader` — ЭЛТ-эффект (настройка `crt`); реализм (этап 1): фотофактуры CC0 `assets/textures/`
     (`Style.surface`), свет лампы `light.gdshader` (кабинет — `z_index -1`, ярлыки и счётчики — над светом),
     тени `shadow.gdshader` (`Style.shadow_for`), бумага `paper.gdshader` (`Style.paper`).
     Реализм (этап 2): фотокадр стола `assets/art/desk_photo.webp` (ИИ, OpenArt; ночной `desk_photo_night` —

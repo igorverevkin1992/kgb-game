@@ -129,8 +129,23 @@ docs/art/desk_photo_source.webp assets/art/desk_photo.webp` (натяжение 
 ## Звук (`assets/sfx/`)
 
 Положите файл `<имя>.ogg` (лучше) или `<имя>.wav` — он заменит заглушку с тем же именем.
-Пока файлов нет, звуки синтезируются: тихие короткие щелчки и шорохи. Фон комнаты без записи
-`room` не звучит вовсе — синтезированный шум воспринимался как помехи. Бумага шуршит только там,
+Сейчас все звуки — настоящие записи с Freesound под лицензией CC0 (`assets/sfx/`, источники —
+`assets/sfx/SOURCES.json`). Их собирает `python3 tools/sfx-build.py`: скачивает превью, берёт самый
+плотный кусок нужной длины, срезает лишние верха и низы, выравнивает громкость и гасит края; фон и
+гул — бесшовные петли. Выбор варианта — поле `pick` в скрипте; `--candidates <папка>` кладёт все
+варианты для прослушивания. Без файла звук синтезируется (тихие заглушки), фон без записи не звучит.
+
+| Файл | Что | Источник | Лицензия |
+|---|---|---|---|
+| `click.ogg` | щелчок тумблера | Freesound №842480, автор Moulaythami — https://freesound.org/people/Moulaythami/sounds/842480/ | CC0 |
+| `paper.ogg` | шорох бумаги | Freesound №406239, автор _stubb — https://freesound.org/people/_stubb/sounds/406239/ | CC0 |
+| `pencil.ogg` | карандаш | Freesound №761665, автор JellyDaisies — https://freesound.org/people/JellyDaisies/sounds/761665/ | CC0 |
+| `stamp.ogg` | удар штампа | Freesound №470710, автор I.fekry — https://freesound.org/people/I.fekry/sounds/470710/ | CC0 |
+| `rotor.ogg` | щелчки механизма («Фиалка») | Freesound №637737, автор kyles — https://freesound.org/people/kyles/sounds/637737/ | CC0 |
+| `teletype.ogg` | телетайп | Freesound №675940, автор craigsmith — https://freesound.org/people/craigsmith/sounds/675940/ | CC0 |
+| `reel.ogg` | запуск магнитофона | Freesound №331385, автор soundjoao — https://freesound.org/people/soundjoao/sounds/331385/ | CC0 |
+| `room.ogg` | фон кабинета (тихий офис, далёкая улица) | Freesound №135097, автор mzui — https://freesound.org/people/mzui/sounds/135097/ | CC0 |
+| `tunnel.ogg` | гул «работ под зданием» (только низы) | Freesound №744562, автор khenshom — https://freesound.org/people/khenshom/sounds/744562/ | CC0 | Бумага шуршит только там,
 где лист берут в руки (выплата, страница эпилога, вещдок из сейфа), а не при каждом переходе.
 Громкость каждой группы игрок настраивает в служебной папке (общая, звуки стола, фон комнаты).
 
