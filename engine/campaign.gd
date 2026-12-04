@@ -1533,7 +1533,18 @@ static func unpinned_clues(s: Dictionary, content: Dictionary) -> Array:
 	for p in s.pinned:
 		pinned[p.clue_id] = true
 	return content.clues.filter(func(c): return s.clues.has(c.clue_id) and not pinned.has(c.clue_id) \
-		and not clue_case_closed(s, content, c))
+		and not clue_case_closed(s, content, c) and not operation_material(content, c))
+
+
+## Материал операции («Список», схема туннеля): сведения не о кандидате — ни мотива, ни
+## установления. В досье их не приобщают; на доске они лежат отдельно.
+static func operation_material(content: Dictionary, clue: Dictionary) -> bool:
+	return not content.targets.any(func(t): return clue_relevant(content, clue, t.target_id))
+
+
+## Добытые материалы операции (для раздела доски).
+static func operation_materials(s: Dictionary, content: Dictionary) -> Array:
+	return content.clues.filter(func(c): return s.clues.has(c.clue_id) and operation_material(content, c))
 
 
 ## Сведения только о кандидатах, чьё дело закрыто (завербован или потерян), на доске больше не

@@ -257,6 +257,8 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   их в `state.reports` (clue_id → {week, dialog_id}) — запись на «Тембре» (`DialogView._report_view`,
   `Game.report_selected`, кнопки `report-<clue_id>`); игрок подчёркивает `chunk` → `take_clue`.
   `Campaign.untaken_reports` — неразобранные (входят в счётчик `Meeting.pending_count`).
+- Материалы операции (`Campaign.operation_material`: сведения, не относящиеся ни к одному кандидату, —
+  «Список», схема туннеля) в стопку доски не идут: отдельный раздел `materials` без перетаскивания.
 - Время игры: `state.play_seconds` — копится в `Game._process` (стол открыт, окно в фокусе, без
   перерыва дольше 5 минут), переносится в состояние при каждом сохранении (`_stamp_time`,
   `flush_play_time` — выход, меню, слот); видно в слотах, на вкладке «Сохранения» и в итоге.

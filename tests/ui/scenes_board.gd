@@ -122,3 +122,15 @@ func scene_dossiers_scroll() -> void:
 	await frames(4)
 	eq(node("dossiers-scroll").scroll_vertical, pos, "прокрутка досье сохраняется после действия")
 	await shot("board-scrolled")
+
+
+func scene_operation_materials_apart() -> void:
+	var s := H.fresh()
+	s.clues.append("clue_caldwell_list")
+	Game.reset_for_test(s)
+	await frames()
+	await key(KEY_2)
+	ok(exists("material-clue_caldwell_list"), "«Список» — в материалах операции")
+	ok(not exists("clue-clue_caldwell_list"), "а не в стопке новых сведений")
+	has_text("new-clues", "делать с ними ничего не нужно")
+	await shot("board-materials")

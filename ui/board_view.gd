@@ -55,6 +55,22 @@ static func _stack() -> Control:
 	var list := Style.vbox(10)
 	for clue in clues:
 		list.add_child(ClueCard.new(clue, Game.board_selected == clue.clue_id))
+	# Материалы операции: к досье кандидатов не относятся — лежат отдельно, без перетаскивания.
+	var mats := Campaign.operation_materials(Game.state, Game.content)
+	if not mats.is_empty():
+		var mh := Style.label(T.t("board.materials").to_upper(), Style.form(true), 16, Style.PAPER_LIGHT)
+		mh.name = "materials"
+		list.add_child(mh)
+		list.add_child(Style.para(T.t("board.materialsNote"), 310, Style.mono(), 12, Color(Style.PAPER_LIGHT, 0.85)))
+		for clue in mats:
+			var p := Style.panel(Color(Style.PAPER_LIGHT, 0.9), 10, Color("#8a8578"), 1)
+			p.name = "material-" + clue.clue_id
+			p.custom_minimum_size.x = 310
+			var mv := Style.vbox(4)
+			mv.add_child(Style.label(T.loc(clue.title), Style.form(true), 15, Style.INK))
+			mv.add_child(Style.para(T.loc(clue.text), 286, Style.mono(), 12, Style.INK))
+			p.add_child(mv)
+			list.add_child(p)
 	scroll.add_child(list)
 	col.add_child(scroll)
 	return col

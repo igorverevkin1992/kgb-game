@@ -113,3 +113,13 @@ func test_closed_case_clues_leave_stack() -> void:
 	ok(has_v.call(s), "пока Варгас в разработке — сведения в стопке")
 	s.targets[VARGAS].recruited = true
 	ok(not has_v.call(s), "Варгас завербована — сведения о ней из стопки ушли")
+
+
+func test_operation_material_not_in_stack() -> void:
+	var c := H.content()
+	var s := H.fresh()
+	s.clues.append("clue_caldwell_list")
+	ok(Campaign.operation_material(c, Campaign.clue_by_id(c, "clue_caldwell_list")), "«Список» — материал операции")
+	ok(not Campaign.unpinned_clues(s, c).any(func(x): return x.clue_id == "clue_caldwell_list"), "в стопке его нет")
+	eq(Campaign.operation_materials(s, c).map(func(x): return x.clue_id), ["clue_caldwell_list"])
+	ok(not Campaign.operation_material(c, Campaign.clue_by_id(c, "clue_vargas_bank_position")), "сведения об установлении — не материал")
