@@ -39,6 +39,14 @@
           "correct": true,
           "flag_set": "love_genuine"
         }
+      ],
+      "image": "card_blank",
+      "overlay": true,
+      "text_rect": [
+        0.16,
+        0.24,
+        0.67,
+        0.52
       ]
     },
     {
@@ -58,6 +66,14 @@
             "ru": "Квартира в Арлингтоне. Сомов ей звонил — по счетам общежития это видно."
           }
         }
+      ],
+      "image": "card_blank",
+      "overlay": true,
+      "text_rect": [
+        0.16,
+        0.24,
+        0.67,
+        0.52
       ]
     }
   ]

@@ -79,12 +79,18 @@ static func _item(s: Dictionary, it: Dictionary) -> Control:
 		tb.pressed.connect(Game.set_evidence_side.bind(i))
 		tabs.add_child(tb)
 	v.add_child(tabs)
-	# Сам предмет — карточка «бумаги» с текстом стороны.
-	var paper := Style.panel(Color("#ece4cf") if it.kind != "photo" else Color("#cfc8b6"), 28, Color(Style.INK, 0.4), 1)
-	var pt := Style.para(T.loc(side.text), RIGHT_W - 80, Style.serif(false, it.kind in ["card", "note", "book"]), 19, Style.INK)
-	pt.add_theme_constant_override("line_spacing", 5)
-	paper.add_child(pt)
-	v.add_child(paper)
+	# Сам предмет: фото стороны (если есть) с местами деталей, иначе — карточка «бумаги» с текстом.
+	var img_path := "res://assets/art/evidence/%s.webp" % side.get("image", "")
+	if str(side.get("image", "")) != "" and ResourceLoader.exists(img_path):
+		v.add_child(_photo(it, side, r, Style.tex(img_path)))
+		if not side.get("overlay", false):
+			v.add_child(Style.para(T.loc(side.text), RIGHT_W - 20, Style.serif(false, true), 16, Color(Style.PAPER, 0.8)))
+	else:
+		var paper := Style.panel(Color("#ece4cf") if it.kind != "photo" else Color("#cfc8b6"), 28, Color(Style.INK, 0.4), 1)
+		var pt := Style.para(T.loc(side.text), RIGHT_W - 80, Style.serif(false, it.kind in ["card", "note", "book"]), 19, Style.INK)
+		pt.add_theme_constant_override("line_spacing", 5)
+		paper.add_child(pt)
+		v.add_child(paper)
 	v.add_child(Style.label(T.t("evidence.pick"), Style.form(true), 15, Color(Style.PAPER, 0.85)))
 	for d in side.details:
 		var tried: bool = r.tried.has(d.detail_id)
@@ -107,3 +113,70 @@ static func _item(s: Dictionary, it: Dictionary) -> Control:
 			v.add_child(note)
 	sc.add_child(v)
 	return sc
+
+
+## Фото стороны: снимок на весь ряд (до PHOTO_H по высоте), текст стороны поверх (overlay) и
+## прозрачные зоны деталей — наведение подсвечивает, щелчок осматривает; найденная — жёлтая рамка.
+const PHOTO_H := 470.0
+
+
+static func _photo(it: Dictionary, side: Dictionary, r: Dictionary, tex: Texture2D) -> Control:
+	var ts := tex.get_size()
+	var sc := minf(RIGHT_W / ts.x, PHOTO_H / ts.y)
+	var size := ts * sc
+	var holder := Control.new()
+	holder.name = "evidence-photo"
+	holder.custom_minimum_size = Vector2(RIGHT_W, size.y + 8)
+	var frame := Panel.new()
+	var sb := Style.box(Color("#f3efe4") if it.kind == "photo" else Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 0)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 10
+	frame.add_theme_stylebox_override("panel", sb)
+	var pad := 8.0 if it.kind == "photo" else 0.0
+	frame.position = Vector2((RIGHT_W - size.x) / 2 - pad, 0)
+	frame.size = size + Vector2(pad * 2, pad * 2)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(frame)
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.position = Vector2(pad, pad)
+	pic.size = size
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(pic)
+	var tr: Array = side.get("text_rect", [])
+	if side.get("overlay", false) and tr.size() == 4:
+		# Лицевая сторона — печать, оборот и надписи — от руки (курсив).
+		var hand: bool = it.sides.find(side) > 0
+		var lbl := Style.para(T.loc(side.text), size.x * tr[2], Style.serif(false, hand), 17, Style.INK if not hand else Color("#2c3e66"))
+		lbl.name = "evidence-overlay"
+		lbl.position = pic.position + Vector2(size.x * tr[0], size.y * tr[1])
+		lbl.custom_minimum_size = Vector2(size.x * tr[2], size.y * tr[3])
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		frame.add_child(lbl)
+	for d in side.details:
+		var rc: Array = d.get("rect", [])
+		if rc.size() != 4:
+			continue
+		var tried: bool = r.tried.has(d.detail_id)
+		var found: bool = r.found.has(d.detail_id)
+		var hb := Button.new()
+		hb.name = "evidence-spot-" + d.detail_id
+		hb.focus_mode = Control.FOCUS_NONE
+		hb.tooltip_text = T.loc(d.label)
+		hb.position = pic.position + Vector2(size.x * rc[0], size.y * rc[1])
+		hb.size = Vector2(size.x * rc[2], size.y * rc[3])
+		var col := Color("#e9c46a") if found else (Color(Style.PAPER, 0.45) if tried else Color(0, 0, 0, 0))
+		var normal := Style.box(Color(0, 0, 0, 0), col, 3 if found else 2, 0, 0)
+		var hover := Style.box(Color(1, 0.95, 0.75, 0.12), Color("#e9c46a"), 2, 0, 0)
+		for st in ["normal", "disabled", "focus"]:
+			hb.add_theme_stylebox_override(st, normal)
+		hb.add_theme_stylebox_override("hover", hover if not tried else normal)
+		hb.add_theme_stylebox_override("pressed", hover)
+		hb.disabled = tried
+		hb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if not tried else Control.CURSOR_ARROW
+		hb.pressed.connect(Game.dispatch.bind({"type": "inspect_detail", "item_id": it.item_id, "detail_id": d.detail_id}))
+		frame.add_child(hb)
+	return holder

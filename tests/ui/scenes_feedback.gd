@@ -124,6 +124,27 @@ func scene_evidence_safe() -> void:
 	await shot("evidence")
 
 
+## Фото у фонтана: детали ищут прямо на снимке — щелчок по машине на парковке.
+func scene_evidence_photo_spots() -> void:
+	var s := H.fresh()
+	s.act = 2
+	s.week = 9
+	Game.reset_for_test(s)
+	await frames()
+	await key(KEY_9)
+	await press("evidence-item-ev_lv_photo")
+	ok(exists("evidence-photo"), "снимок на экране")
+	ok(exists("evidence-spot-ph_car"), "машина — место на снимке")
+	await click("evidence-spot-ph_bench")
+	has_text("evidence-note-ph_bench", "Пенсионер")
+	await click("evidence-spot-ph_car")
+	ok(Game.state.flags.has("love_watched"), "верная деталь найдена щелчком по снимку")
+	await shot("evidence-photo")
+	await press("evidence-item-ev_lv_card")
+	has_text("evidence-overlay", "Кэтрин Морроу")
+	await shot("evidence-card")
+
+
 func scene_letter_reply() -> void:
 	var s := H.run(H.fresh(), QUIET)
 	Game.reset_for_test(s)

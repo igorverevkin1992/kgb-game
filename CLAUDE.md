@@ -230,7 +230,8 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   `answer_task`, срок — `_tasks_night` (входит в предпросмотр доклада `Cipher.report_effects`:
   `report_trust` — только доклад), `ui/task_view.gd`, ящик «Задания»; `H.fresh()` снимает задания
   с контроля, `H.with_tasks()` — с заданиями. Вещдоки — `engine/evidence.gd`, `content/evidence/`,
-  `state.evidence`, действие `inspect_detail`, `ui/evidence_view.gd` (сейф на стене, клавиша 9).
+  `state.evidence`, действие `inspect_detail`, `ui/evidence_view.gd` (сейф на стене, клавиша 9; фото сторон
+  `assets/art/evidence/`, места деталей `rect`, текст поверх фото `overlay`; `cable_id` — документ о предмете).
   Новые поля состояния — `Schema.opt` с умолчанием в `saves.gd`: старые сохранения грузятся без переноса.
   Главное меню — `ui/main_menu.gd` (`Game.menu_open`, `menu_page`: new/load/settings/about;
   `menu_continue`, `menu_new_game`, `menu_load`, `open_menu`); игра стартует с меню (`--new` — сразу

@@ -393,9 +393,16 @@ static func _build() -> void:
 		"sides": Schema.arr(Schema.obj({
 			"title": text,
 			"text": text,
+			# Фото стороны: assets/art/evidence/<image>.webp. overlay — текст стороны пишется
+			# поверх фото в рамке text_rect [x, y, w, h] (доли картинки): визитка, титульный лист.
+			"image": Schema.opt(Schema.s(), ""),
+			"overlay": Schema.opt({"type": "bool"}, false),
+			"text_rect": Schema.opt(Schema.arr(Schema.n(0, 1)), []),
 			"details": Schema.arr(Schema.obj({
 				"detail_id": Schema.s("^[a-z0-9_]+$"),
 				"label": text,
+				# Место детали на фото [x, y, w, h] (доли картинки): щелчок по нему — осмотр.
+				"rect": Schema.opt(Schema.arr(Schema.n(0, 1)), []),
 				"correct": Schema.opt({"type": "bool"}, false),
 				"note": text,
 				"clue_id": Schema.opt(Schema.s(), ""),
