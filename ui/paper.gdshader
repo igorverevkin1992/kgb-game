@@ -34,7 +34,8 @@ void fragment() {
 		vec2 uv = local / photo_scale;
 		uv = 1.0 - abs(mod(uv, 2.0) - 1.0);
 		float l = texture(photo, uv).r / 0.7;
-		k = mix(k, k * 0.35 + l * 0.65, photo_amount);
+		// С фотофактурой шумовые волокна и крапинки не нужны: только сам скан листа.
+		k = mix(k, l, photo_amount);
 	}
 	COLOR.rgb *= k;
 }
