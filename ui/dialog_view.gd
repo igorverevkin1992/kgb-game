@@ -329,7 +329,6 @@ static func _candidates(s: Dictionary) -> Control:
 	var c: Dictionary = Game.content
 	var v := Style.vbox(12)
 	v.name = "candidates"
-	v.position = Vector2(RIGHT_X, TOP)
 	v.custom_minimum_size = Vector2(RIGHT_W, 0)
 	v.add_child(Style.para(T.t("dialog.intro"), RIGHT_W, Style.mono(), 14, Color(Style.PAPER, 0.85)))
 	# Разговоры, которых ждут сейчас (инициативник, подчинённый, инспектор, родные).
@@ -382,7 +381,15 @@ static func _candidates(s: Dictionary) -> Control:
 		v.add_child(p)
 	if not any:
 		v.add_child(Style.label(T.t("dialog.empty"), Style.mono(), 15, Color(Style.PAPER, 0.7)))
-	return v
+	# Кандидаты и разговоры — в прокручиваемой области: к концу игры их больше, чем помещается.
+	var scroll := ScrollContainer.new()
+	scroll.name = "candidates-scroll"
+	scroll.set_meta("scroll_key", "dialog-candidates")
+	scroll.position = Vector2(RIGHT_X, TOP)
+	scroll.size = Vector2(RIGHT_W + 16, H)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(v)
+	return scroll
 
 
 static func _signed(n: int) -> String:

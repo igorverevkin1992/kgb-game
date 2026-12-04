@@ -122,10 +122,16 @@ class DropZone extends PanelContainer:
 
 static func _dossiers() -> Control:
 	var s: Dictionary = Game.state
+	# Досье в прокручиваемой области: с третьего кандидата они не помещаются в рамку модуля.
+	var scroll := ScrollContainer.new()
+	scroll.name = "dossiers-scroll"
+	scroll.set_meta("scroll_key", "board-dossiers")
+	scroll.position = Vector2(420, 88)
+	scroll.size = Vector2(1100, 650)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var flow := HFlowContainer.new()
 	flow.name = "dossiers"
-	flow.position = Vector2(420, 88)
-	flow.size = Vector2(1080, 640)
+	flow.custom_minimum_size = Vector2(1080, 0)
 	flow.add_theme_constant_override("h_separation", 28)
 	flow.add_theme_constant_override("v_separation", 24)
 	var hidden := 0
@@ -139,7 +145,8 @@ static func _dossiers() -> Control:
 		var note := Style.para(T.t("mice.hidden", {"count": hidden}), 500, Style.mono(), 14, Style.PAPER_LIGHT)
 		note.name = "dossiers-hidden"
 		flow.add_child(note)
-	return flow
+	scroll.add_child(flow)
+	return scroll
 
 
 static func _dossier(t: Dictionary, ts: Dictionary) -> Control:

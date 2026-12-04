@@ -95,3 +95,22 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ «КОБАЛЬТ» ЗАВЕРШЕНА")
 	await press("phase-card-continue")
 	has_text("calendar-week", "Неделя 7")
+
+
+## Шесть досье не помещаются в рамку — доска прокручивается, нижнее досье доступно.
+func scene_dossiers_scroll() -> void:
+	var s := H.fresh()
+	s.act = 3
+	s.week = 17
+	for t in Game.content.targets:
+		s.targets[t.target_id].unlocked = true
+	Game.reset_for_test(s)
+	await frames()
+	await key(KEY_2)
+	var sc: ScrollContainer = node("dossiers-scroll")
+	ok(sc != null, "досье — в прокручиваемой области")
+	await frames(2)
+	ok(sc.get_v_scroll_bar().max_value > sc.size.y, "досье больше, чем рамка: есть прокрутка")
+	sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
+	await frames(2)
+	await shot("board-scrolled")
