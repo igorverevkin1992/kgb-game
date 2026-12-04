@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_a3_caldwell",
   "target_id": "tar_caldwell_arthur",
+  "site_id": "site_canal_house",
   "requires_op": "op_a3_dinner_georgetown",
   "title": {
     "ru": "Ужин в Джорджтауне"

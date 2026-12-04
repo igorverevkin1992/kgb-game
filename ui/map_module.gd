@@ -103,7 +103,8 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 	var s: Dictionary = Game.state
 	var draft: Dictionary = Game.map_draft
 	var ops := Campaign.available_ops(s, Game.content)
-	var limit: bool = s.planned_ops.size() >= int(Game.content.balance.ops.per_week)
+	# Встречи с кандидатами и агентами в лимит выходов недели не входят.
+	var limit: bool = s.planned_ops.filter(func(id): return not Meeting.is_exit(id)).size() >= int(Game.content.balance.ops.per_week)
 	panel.add_child(_situation_block())
 	panel.add_child(_h3(T.t("sdr.plan.title")))
 	if ops.is_empty():
@@ -117,7 +118,7 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 			Color(Style.OCHRE, 0.18) if cur else Color(0, 0, 0, 0.25), Style.OCHRE if cur else Color(Style.PAPER, 0.55), 13)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x = PANEL_W
-		b.disabled = limit
+		b.disabled = limit and not Meeting.is_exit(op.op_id)
 		b.pressed.connect(Game.set_map_draft.bind(op.op_id, []))
 		panel.add_child(b)
 	if limit:
@@ -223,7 +224,7 @@ static func _planned(panel: VBoxContainer, cancellable: bool, departable: bool) 
 			var rb := Style.button(T.t("sdr.executor.report", {"name": T.loc(Delegation.operative(Game.content, who).name).get_slice(" — ", 0)}), "report-" + id, Style.PAPER, Color(0, 0, 0, 0.25), Style.PAPER)
 			rb.pressed.connect(_resolve.bind({"op_id": id, "step": 3, "verdict": false, "marks": [], "result": "", "delegated": true}, "auto"))
 			box.add_child(rb)
-		elif departable:
+		elif departable and s.meeting == null:
 			var d := Style.button(T.t("sdr.depart"), "depart-" + id, Style.PAPER, Color(0, 0, 0, 0.25), Style.PAPER)
 			d.pressed.connect(Game.set_sdr_run.bind({"op_id": id, "step": 1, "verdict": false, "marks": [], "result": ""}))
 			box.add_child(d)
@@ -241,6 +242,8 @@ static func _cue_text(tag: String, stop := 0) -> String:
 
 ## Графики наружки от агента в ФБР: видно, будет ли хвост на этом выходе.
 static func _schedule_note(op: Dictionary) -> String:
+	if op.has("meeting_dialog"):
+		return T.t("sdr.meeting.chance", {"p": Meeting.exit_tail_chance(Game.state, Game.content)})
 	var s: Dictionary = Game.state
 	var src := ""
 	for t in Game.content.targets:
@@ -261,6 +264,12 @@ static func _executor(draft: Dictionary) -> Control:
 	var box := Style.vbox(6)
 	box.name = "executor"
 	box.add_child(Style.label(T.t("sdr.executor.title").to_upper(), Style.form(true), 14, Color(Style.PAPER, 0.8)))
+	# На личные встречи заместитель резидента ходит сам; подчинённым — тайники и разведка места.
+	if Campaign.op_by_id(c, draft.op_id).get("type", "") == "personal_meeting":
+		var only := _note(T.t("sdr.executor.personal"))
+		only.name = "executor-personal"
+		box.add_child(only)
+		return box
 	var opts: Array = [[Delegation.RESIDENT, T.t("sdr.executor.self")]]
 	if Delegation.unlocked(s, c):
 		for o in Delegation.available(s, c):
@@ -282,6 +291,11 @@ static func _executor(draft: Dictionary) -> Control:
 
 static func _resolve(run: Dictionary, decision: String) -> void:
 	Game.dispatch({"type": "resolve_op", "op_id": run.op_id, "decision": decision})
+	# Маршрут чист — встреча на месте: сразу беседа на «Тембре» (запись идёт).
+	if Game.state.meeting != null:
+		Game.set_sdr_run({})
+		Game.open("dialog")
+		return
 	var r: Dictionary = run.duplicate()
 	r.result = Game.state.op_results.get(run.op_id, "")
 	Game.set_sdr_run(r)

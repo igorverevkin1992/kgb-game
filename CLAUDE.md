@@ -210,6 +210,16 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   `failure`) — с уже завербованным агентом; `start_meeting {dialog_id}`, `Meeting.next_handling`,
   `handling_error`; итог `agreed`/`broken_off` в `state.handled`, `Campaign._finish_handling`;
   наружка за личную встречу — `balance.meeting.handling_sog_heat`. UI — блок у агента на магнитофоне.
+- Встречи — выходы в город: у беседы (вербовочной и на связи) `site_id` точки встречи или
+  `abroad: true` (Вена, Рим — остаются на магнитофоне; правило валидатора `_meeting_places`).
+  `Meeting.exits` — синтетические выходы `meet_<dialog_id>` (`exit_op`, `is_exit`, `needs_exit`) в
+  `Campaign.available_ops`, вне лимита выходов недели, без штрафа за повтор места; подчинённому —
+  только тайник и разведка. При планировании видимый бросок наружки: `Meeting.exit_tail_chance` =
+  `balance.meeting.exit_tail_base` + наружка × `exit_tail_per_heat`, примета в `op.sdr`, итог в
+  `state.routes[op].tail`. Вердикт «чисто» → `Campaign._start_exit_meeting` (беседа на «Тембре»);
+  `start_meeting` для таких бесед отклоняется. `meet_error`/`handling_error` с `planning=true` —
+  проверка без фазы. В тестах — псевдодействие `{type: "meet"}` (`H.meet`, `UiTest.meet`);
+  автоигрок `_play_meeting`, `HEAVY_WEEK` (осторожный откладывает тяжёлые недели), `heat` — наружка по причинам.
 - Сюжетные линии: документы по условию `cable.requires_flags` (приходят утром после флага);
   разговоры не с кандидатами `kind: "conversation"` (`person`, `requires {act, week, flags}`,
   `start_rapport`, итоги с `flag_set`, рисками, Доверием), список — на магнитофоне;

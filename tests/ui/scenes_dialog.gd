@@ -29,13 +29,14 @@ func _evening() -> Array:
 
 func scene_meeting_with_trumps_recruits() -> void:
 	await start(_evening())
-	# На счётчике — кандидаты, готовые к встрече (2), и разговоры, повод для которых уже есть.
+	# На счётчике — разговоры, повод для которых уже есть (встречи назначают на карте).
 	var talks: int = Meeting.conversations(Game.state, Game.content).size()
 	ok(talks > 0, "есть разговоры")
-	has_text("dialog-ready", str(2 + talks))
+	has_text("dialog-ready", str(talks))
 	await key(KEY_5)
-	ok(exists("candidates"), "кому назначить встречу")
-	await press("meet-" + C)
+	ok(exists("candidates"), "кандидаты и разговоры")
+	has_text("candidate-" + C, "оперативной карте")
+	await meet(C)
 	ok(exists("meeting"), "встреча идёт")
 	ok(exists("recording"), "магнитофон пишет")
 	eq(node("meeting-rapport").get_meta("value"), 10)
@@ -60,7 +61,7 @@ func scene_meeting_with_trumps_recruits() -> void:
 func scene_early_blackmail_breaks_contact() -> void:
 	await start(_evening())
 	await key(KEY_5)
-	await press("meet-" + C)
+	await meet(C)
 	await press("trump-clue_calloway_rent_call")
 	await press("tone-pressure")
 	has_text("transcript", "сведения предъявлены рано")
@@ -77,7 +78,7 @@ func scene_early_blackmail_breaks_contact() -> void:
 func scene_abort_and_tape_slip() -> void:
 	await start(_evening())
 	await key(KEY_5)
-	await press("meet-" + V)
+	await meet(V)
 	for tone in ["pragmatic", "pragmatic", "empathy"]:
 		await press("tone-" + tone)
 	ok(exists("meeting-abort"))
@@ -121,3 +122,34 @@ func scene_agent_report_underline() -> void:
 	ok(Game.state.clues.has("clue_vargas_named_by_calloway"), "подчеркнул — сведения на доске")
 	has_text("report-taken", "Подчёркнуто")
 	has_text("report-clue_vargas_named_by_calloway", "разобрано")
+
+
+## Весь путь встречи: в среду — выход «Вербовочная беседа» на карте (подчинённому не поручить),
+## в пятницу — проверочный маршрут; «чисто» — беседа сразу на «Тембре».
+func scene_meeting_via_map() -> void:
+	await start(_evening() + [NEXT, {"type": "submit_report", "report": "truth"}, NEXT])
+	var id := Meeting.exit_id("dlg_a1_calloway")
+	await key(KEY_1)
+	has_text("op-" + id, "Вербовочная беседа: Мартин Кэллоуэй")
+	has_text("op-" + id, "Вероятность наружки")
+	await press("op-" + id)
+	Game.set_map_draft(id, H.GOOD_ROUTE)
+	await frames()
+	ok(exists("executor-personal"), "на встречу — только сам")
+	await shot("map-meeting-plan")
+	await press("confirm-route")
+	ok(Game.state.planned_ops.has(id), "встреча назначена")
+	Game.state.routes[id].tail = false  # маршрут чист
+	await key(KEY_5)
+	ok(exists("meet-" + C + "-planned"), "на «Тембре» — встреча назначена")
+	await key(KEY_1)
+	Game.dispatch(NEXT)
+	await frames()
+	await press("depart-" + id)
+	await press("sdr-next")
+	await press("sdr-next")
+	await press("sdr-to-verdict")
+	await press("sdr-verdict-clean")
+	ok(exists("meeting"), "беседа началась сразу после маршрута")
+	ok(exists("recording"), "магнитофон пишет")
+	await shot("dialog-after-route")

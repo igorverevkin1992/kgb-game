@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_mendoza_2",
   "target_id": "tar_mendoza_sofia",
+  "site_id": "site_bethesda_tearoom",
   "kind": "handling",
   "order": 2,
   "requires": {

@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_calloway_2",
   "target_id": "tar_calloway_martin",
+  "site_id": "site_potomac_cellar",
   "kind": "handling",
   "order": 2,
   "requires": {

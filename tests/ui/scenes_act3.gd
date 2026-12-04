@@ -21,7 +21,7 @@ func _week18(agents: Array) -> Dictionary:
 
 func _recruited(agents: Array) -> Dictionary:
 	return H.run(_week18(agents), [NEXT, H.plan("op_a3_dinner_georgetown"), NEXT, H.resolve("op_a3_dinner_georgetown"),
-		{"type": "start_meeting", "target_id": CAL},
+		{"type": "meet", "target_id": CAL},
 		{"type": "meeting_turn", "tone": "pragmatic"}, {"type": "meeting_turn", "tone": "pragmatic"},
 		{"type": "meeting_turn", "tone": "ego", "clue_id": "clue_caldwell_snobs"}, {"type": "meeting_turn", "tone": "pragmatic"},
 		{"type": "meeting_turn", "tone": "empathy"}, {"type": "meeting_turn", "tone": "pragmatic", "clue_id": "clue_caldwell_divorce"},
@@ -39,7 +39,7 @@ func scene_blind_window() -> void:
 
 func scene_dinner_dialog() -> void:
 	Game.reset_for_test(H.run(_week18(["tar_hales_robert"]), [NEXT, H.plan("op_a3_dinner_georgetown"), NEXT,
-		H.resolve("op_a3_dinner_georgetown"), {"type": "start_meeting", "target_id": CAL},
+		H.resolve("op_a3_dinner_georgetown"), {"type": "meet", "target_id": CAL},
 		{"type": "meeting_turn", "tone": "pragmatic"}, {"type": "meeting_turn", "tone": "pragmatic"},
 		{"type": "meeting_turn", "tone": "ego", "clue_id": "clue_caldwell_snobs"}]))
 	await frames(3)

@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_vargas_4",
   "target_id": "tar_vargas_ellen",
+  "site_id": "site_tysons_corner_mall",
   "kind": "handling",
   "order": 4,
   "requires": {

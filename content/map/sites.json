@@ -511,6 +511,110 @@
         "x": 33.55,
         "y": 24.18
       }
+    },
+    {
+      "site_id": "site_clarendon_cafe",
+      "name": {
+        "ru": "Кафе у станции метро «Кларендон»"
+      },
+      "kind": "cafe",
+      "role": "target",
+      "district": "arlington",
+      "pos": {
+        "x": 30.99,
+        "y": 18.43
+      }
+    },
+    {
+      "site_id": "site_dupont_cafe",
+      "name": {
+        "ru": "Кофейня у Дюпон-серкл"
+      },
+      "kind": "cafe",
+      "role": "target",
+      "district": "dc_northwest",
+      "pos": {
+        "x": 33.67,
+        "y": 16.9
+      }
+    },
+    {
+      "site_id": "site_national_gallery",
+      "name": {
+        "ru": "Национальная галерея искусства"
+      },
+      "kind": "museum",
+      "role": "target",
+      "district": "dc_northwest",
+      "pos": {
+        "x": 34.95,
+        "y": 18.19
+      }
+    },
+    {
+      "site_id": "site_alexandria_waterfront",
+      "name": {
+        "ru": "Набережная в Александрии"
+      },
+      "kind": "park",
+      "role": "target",
+      "district": "alexandria",
+      "pos": {
+        "x": 33.95,
+        "y": 24.11
+      }
+    },
+    {
+      "site_id": "site_tysons_corner_mall",
+      "name": {
+        "ru": "Парковка торгового центра «Тайсонс-Корнер»"
+      },
+      "kind": "parking",
+      "role": "target",
+      "district": "vienna",
+      "pos": {
+        "x": 24.16,
+        "y": 16.4
+      }
+    },
+    {
+      "site_id": "site_georgetown_church",
+      "name": {
+        "ru": "Церковь в Джорджтауне"
+      },
+      "kind": "church",
+      "role": "target",
+      "district": "georgetown",
+      "pos": {
+        "x": 32.38,
+        "y": 16.91
+      }
+    },
+    {
+      "site_id": "site_lincoln_memorial",
+      "name": {
+        "ru": "Мемориал Линкольна"
+      },
+      "kind": "memorial",
+      "role": "target",
+      "district": "dc_northwest",
+      "pos": {
+        "x": 33.32,
+        "y": 18.33
+      }
+    },
+    {
+      "site_id": "site_lee_highway_motel",
+      "name": {
+        "ru": "Мотель на Ли-хайвей, Фэрфакс"
+      },
+      "kind": "motel",
+      "role": "target",
+      "district": "vienna",
+      "pos": {
+        "x": 20.69,
+        "y": 20.07
+      }
     }
   ]
 }

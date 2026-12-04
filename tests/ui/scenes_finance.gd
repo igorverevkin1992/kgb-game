@@ -38,7 +38,7 @@ func scene_vargas_full_branch_closes_act() -> void:
 	await start(_evening())
 	# Встреча: деловой тон, эмпатия, и в конце — козырь «долг клинике».
 	await key(KEY_5)
-	await press("meet-" + V)
+	await meet(V)
 	for tone in ["pragmatic", "pragmatic", "empathy"]:
 		await press("tone-" + tone)
 	await press("trump-clue_vargas_clinic_debt")

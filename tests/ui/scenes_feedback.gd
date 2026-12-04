@@ -43,7 +43,7 @@ func scene_save_and_quit_buttons() -> void:
 func scene_meeting_tones_visible() -> void:
 	await start(_evening_vargas())
 	await key(KEY_5)
-	await press("meet-" + V)
+	await meet(V)
 	ok(exists("meeting"), "встреча идёт")
 	var tone: Control = node("tone-" + Meeting.TONES[0])
 	ok(tone != null and _inside(tone, node("meeting-scroll")), "тоны видны без прокрутки")

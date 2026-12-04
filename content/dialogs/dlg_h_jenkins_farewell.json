@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_jenkins_farewell",
   "target_id": "tar_jenkins_clara",
+  "site_id": "site_national_gallery",
   "kind": "handling",
   "order": 3,
   "requires": {

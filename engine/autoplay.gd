@@ -16,12 +16,12 @@ const MAX_WEEKS := 80
 
 
 static func run(content: Dictionary, strategy := "careful") -> Dictionary:
-	var ctx := {"c": content, "st": strategy, "s": Campaign.new_campaign(content).state, "errors": [], "snapshots": [], "weeks": {}}
+	var ctx := {"c": content, "st": strategy, "s": Campaign.new_campaign(content).state, "errors": [], "snapshots": [], "weeks": {}, "heat": {}}
 	var guard := 0
 	while ctx.s.ending == null and guard < MAX_WEEKS:
 		guard += 1
 		_week(ctx)
-	return {"ending": ctx.s.ending, "state": ctx.s, "weeks": ctx.weeks, "snapshots": ctx.snapshots, "errors": ctx.errors}
+	return {"ending": ctx.s.ending, "state": ctx.s, "weeks": ctx.weeks, "snapshots": ctx.snapshots, "errors": ctx.errors, "heat": ctx.heat}
 
 
 static func _do(ctx: Dictionary, a: Dictionary) -> bool:
@@ -29,6 +29,11 @@ static func _do(ctx: Dictionary, a: Dictionary) -> bool:
 	if r.error != "":
 		return false
 	ctx.s = r.state
+	# Сводка рисков по причинам (для разбора баланса: tools/balance.sh).
+	for e in r.events:
+		if e.type == "risk_changed":
+			var k := "%s:%s" % [e.risk, e.reason]
+			ctx.heat[k] = int(ctx.heat.get(k, 0)) + int(e.to) - int(e.from)
 	return true
 
 
@@ -167,6 +172,10 @@ static func route(c: Dictionary) -> Array:
 	return out
 
 
+## Наружка за выход по обстановке, выше которой осторожный резидент выход откладывает.
+const HEAVY_WEEK := 2
+
+
 static func _plan_ops(ctx: Dictionary) -> void:
 	var ops: Array = Campaign.available_ops(ctx.s, ctx.c)
 	# Сначала ключевые и связанные с кандидатами, потом разведка, которая ещё что-то даст.
@@ -184,10 +193,16 @@ static func _plan_ops(ctx: Dictionary) -> void:
 				if h < best:
 					best = h
 					time = t
+		# В неделю с тяжёлой обстановкой осторожный резидент откладывает всё, кроме обязательного.
+		if _careful(ctx) and not op.get("essential", false) and int(Paperwork.exit_heat(ctx.s, ctx.c, op, r, time).total) > HEAVY_WEEK:
+			continue
 		_do(ctx, {"type": "plan_op", "op_id": op.op_id, "route": r, "time": time})
 
 
 static func _op_priority(ctx: Dictionary, op: Dictionary) -> int:
+	# Встреча с кандидатом — всегда; встречи на связи осторожная игра не пропускает.
+	if op.has("meeting_dialog"):
+		return 9 if not Meeting.is_handling(Meeting.dialog_by_id(ctx.c, op.meeting_dialog)) or _careful(ctx) else 0
 	var p := 0
 	if op.get("essential", false) or op.get("contact_target_id", "") != "":
 		p += 10
@@ -203,43 +218,40 @@ static func _resolve_ops(ctx: Dictionary) -> void:
 		var op := Campaign.op_by_id(ctx.c, id)
 		var tail := Campaign.tail_present(ctx.s, op, ctx.c)
 		_do(ctx, {"type": "resolve_op", "op_id": id, "decision": "abort" if tail and _careful(ctx) else "continue"})
+		if ctx.s.meeting != null:  # встреча началась на месте
+			_play_meeting(ctx)
 
 
 # ——— Встречи ———
 
+## Встречи за рубежом (Вена, Рим) — без карты, с магнитофона. Встречи в Вашингтоне начинаются
+## сами на выходе в город (`_resolve_ops`).
 static func _meetings(ctx: Dictionary) -> void:
-	# Встречи на связи с агентами (осторожная игра их не пропускает).
-	if _careful(ctx):
-		for t in ctx.c.targets:
-			var nh := Meeting.next_handling(ctx.s, ctx.c, t.target_id)
-			if nh.is_empty() or Meeting.handling_error(ctx.s, ctx.c, nh.dialog_id) != "":
-				continue
-			_do(ctx, {"type": "start_meeting", "dialog_id": nh.dialog_id})
-			var hm: Dictionary = ctx.s.meeting
-			for mv in meeting_path(nh, int(hm.rapport), int(hm.anxiety), []):
-				if ctx.s.meeting == null:
-					break
-				_do(ctx, {"type": "meeting_turn", "tone": mv[0], "clue_id": mv[1]})
-			if ctx.s.meeting != null and not _do(ctx, {"type": "meeting_offer"}):
-				_do(ctx, {"type": "meeting_abort"})
+	if not _careful(ctx):
+		return
 	for t in ctx.c.targets:
-		if Meeting.meet_error(ctx.s, ctx.c, t.target_id) != "":
+		var nh := Meeting.next_handling(ctx.s, ctx.c, t.target_id)
+		if nh.is_empty() or Meeting.needs_exit(nh) or Meeting.handling_error(ctx.s, ctx.c, nh.dialog_id) != "":
 			continue
-		_do(ctx, {"type": "start_meeting", "target_id": t.target_id})
-		var m: Dictionary = ctx.s.meeting
-		var d := Meeting.dialog_by_id(ctx.c, m.dialog_id)
-		var trumps: Array = Meeting.available_trumps(ctx.s, ctx.c, m)
-		var path := meeting_path(d, int(m.rapport), int(m.anxiety), trumps)
-		if path.is_empty() and not Meeting.can_offer(d, m):
-			_do(ctx, {"type": "meeting_abort"})
-			continue
-		for mv in path:
-			if ctx.s.meeting == null:
-				break
-			_do(ctx, {"type": "meeting_turn", "tone": mv[0], "clue_id": mv[1]})
-		if ctx.s.meeting != null:
-			if not _do(ctx, {"type": "meeting_offer"}):
-				_do(ctx, {"type": "meeting_abort"})
+		_do(ctx, {"type": "start_meeting", "dialog_id": nh.dialog_id})
+		_play_meeting(ctx)
+
+
+## Провести идущую встречу: путь до порога предложения, иначе — прервать контакт.
+static func _play_meeting(ctx: Dictionary) -> void:
+	var m: Dictionary = ctx.s.meeting
+	var d := Meeting.dialog_by_id(ctx.c, m.dialog_id)
+	var trumps: Array = [] if Meeting.is_agreement(d) else Meeting.available_trumps(ctx.s, ctx.c, m)
+	var path := meeting_path(d, int(m.rapport), int(m.anxiety), trumps)
+	if path.is_empty() and not Meeting.can_offer(d, m):
+		_do(ctx, {"type": "meeting_abort"})
+		return
+	for mv in path:
+		if ctx.s.meeting == null:
+			break
+		_do(ctx, {"type": "meeting_turn", "tone": mv[0], "clue_id": mv[1]})
+	if ctx.s.meeting != null and not _do(ctx, {"type": "meeting_offer"}):
+		_do(ctx, {"type": "meeting_abort"})
 
 
 ## Ходы до порога предложения без срыва ([[tone, clue_id]], пусто — пути нет или уже можно).

@@ -23,6 +23,20 @@ func exists(name: String) -> bool:
 	return node(name) != null
 
 
+## Встреча на выходе в город прошла чисто — беседа идёт на «Тембре» (короткий путь; весь путь
+## через карту — scenes_dialog.scene_meeting_via_map).
+func meet(target_id: String, dialog_id := "") -> void:
+	var a := {"type": "meet", "target_id": target_id}
+	if dialog_id != "":
+		a.dialog_id = dialog_id
+	var r := H.meet(Game.state, a)
+	eq(r.error, "", "встреча")
+	Game.state = r.state
+	Game.open("dialog")
+	Game.changed.emit()
+	await frames()
+
+
 func frames(n := 2) -> void:
 	for i in n:
 		await tree.process_frame

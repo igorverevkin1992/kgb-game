@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_vargas_farewell",
   "target_id": "tar_vargas_ellen",
+  "site_id": "site_clarendon_cafe",
   "kind": "handling",
   "order": 5,
   "requires": {

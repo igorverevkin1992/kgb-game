@@ -8,7 +8,7 @@ const K := "tar_caldwell_arthur"
 
 
 func _do(s: Dictionary, a: Dictionary) -> Dictionary:
-	return Campaign.dispatch(s, H.content(), a)
+	return H.meet(s, a) if a.type == "meet" else Campaign.dispatch(s, H.content(), a)
 
 
 ## Первая фаза, вечер: Варгас завербована и лояльна.
@@ -24,7 +24,7 @@ func _vargas_evening() -> Dictionary:
 
 func _win(s: Dictionary, did: String) -> Dictionary:
 	var c := H.content()
-	s = H.play(self, s, [{"type": "start_meeting", "dialog_id": did}]).state
+	s = H.play(self, s, [{"type": "meet", "dialog_id": did}]).state
 	var d := Meeting.dialog_by_id(c, did)
 	for mv in Autoplay.meeting_path(d, int(s.meeting.rapport), int(s.meeting.anxiety), []):
 		s = H.play(self, s, [{"type": "meeting_turn", "tone": mv[0]}]).state
@@ -46,7 +46,7 @@ func test_order_and_conditions() -> void:
 func test_agreement() -> void:
 	var s := _vargas_evening()
 	var sog: int = s.risks.sog_heat
-	s = H.play(self, s, [{"type": "start_meeting", "dialog_id": "dlg_h_vargas_1"}]).state
+	s = H.play(self, s, [{"type": "meet", "dialog_id": "dlg_h_vargas_1"}]).state
 	eq([s.meeting.rapport, s.meeting.anxiety], [55, 30], "контакт — лояльность агента")
 	s = _win(H.play(self, s, [{"type": "meeting_abort"}]).state.merged({"tapes": []}, true), "dlg_h_vargas_1")
 	eq(s.handled.get("dlg_h_vargas_1"), "agreed")
@@ -59,7 +59,7 @@ func test_agreement() -> void:
 
 func test_broken_off_keeps_agent() -> void:
 	var s := _vargas_evening()
-	s = H.play(self, s, [{"type": "start_meeting", "dialog_id": "dlg_h_vargas_1"}]).state
+	s = H.play(self, s, [{"type": "meet", "dialog_id": "dlg_h_vargas_1"}]).state
 	s.meeting.anxiety = 90  # разговор и так на грани
 	s = H.play(self, s, [{"type": "meeting_turn", "tone": "pressure"}]).state
 	ok(s.meeting == null, "настороженность дошла до предела")

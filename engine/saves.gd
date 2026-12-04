@@ -103,6 +103,7 @@ static func deserialize(text: String, content: Dictionary) -> Dictionary:
 		known[q.request_id] = true
 	for d in content.dialogs:
 		known[d.dialog_id] = true
+		known[Meeting.exit_id(d.dialog_id)] = true  # встреча — выход на карте
 	var missing := {}
 	for id in state.targets.keys() + state.clues + state.delivered_cables + state.planned_ops + state.op_results.keys() + state.verified.keys() + state.requests.map(func(q): return q.request_id) + state.tapes.map(func(t): return t.dialog_id) + ([] if state.meeting == null else [state.meeting.dialog_id]):
 		if not known.has(id):
@@ -134,7 +135,7 @@ static func _state_spec() -> Dictionary:
 			"discovered_axes": strs, "rapport": pct, "paranoia": pct, "reports_delivered": Schema.i(0),
 		})},
 		"planned_ops": strs,
-		"routes": {"type": "dict", "of": Schema.obj({"stops": strs, "observations": Schema.arr(strs), "operative": Schema.opt(Schema.s(), "op_resident_player"), "time": Schema.opt(Schema.e(["morning", "day", "evening"]), "day"), "cleared": Schema.opt(strs, [])})},
+		"routes": {"type": "dict", "of": Schema.obj({"stops": strs, "observations": Schema.arr(strs), "operative": Schema.opt(Schema.s(), "op_resident_player"), "time": Schema.opt(Schema.e(["morning", "day", "evening"]), "day"), "cleared": Schema.opt(strs, []), "tail": Schema.opt({"type": "bool"}, false)})},
 		"decisions": Schema.opt({"type": "dict", "of": Schema.s()}, {}),
 		"family": Schema.opt(Schema.i(0, 100), 60),
 		"replies": Schema.opt({"type": "dict", "of": Schema.s()}, {}),

@@ -160,6 +160,10 @@ static func _build() -> void:
 		"person": Schema.opt(text),
 		# Встреча назначается выходом на карте: беседа доступна после этого мероприятия.
 		"requires_op": Schema.opt(Schema.s(), ""),
+		# Где проходит встреча с кандидатом или агентом: точка карты — встреча назначается выходом
+		# в город с проверочным маршрутом; abroad — встреча за рубежом (Вена, Рим), без карты.
+		"site_id": Schema.opt(Schema.s(), ""),
+		"abroad": Schema.opt({"type": "bool"}, false),
 		# recruitment — вербовочная беседа (одна на кандидата); handling — встреча на связи с уже
 		# завербованным агентом (вторая, третья… — по порядку order).
 		"kind": Schema.opt(Schema.e(["recruitment", "handling", "conversation"]), "recruitment"),
@@ -570,7 +574,9 @@ static func _build() -> void:
 		"thresholds": Schema.obj({"warning": scale, "danger": scale}),
 		"meeting": Schema.obj({"anxiety_cooldown": Schema.i(0, 100), "coercion_threshold": Schema.i(1, 20),
 			# Личная встреча на связи заметна для наружки ФБР (при любом исходе).
-			"handling_sog_heat": Schema.opt(Schema.i(0, 50), 2)}),
+			"handling_sog_heat": Schema.opt(Schema.i(0, 50), 2),
+			# Наружка на выходе-встрече: вероятность в процентах = exit_tail_base + наружка × exit_tail_per_heat.
+			"exit_tail_base": Schema.opt(Schema.i(0, 100), 10), "exit_tail_per_heat": Schema.opt(Schema.n(0, 2), 0.4)}),
 		"delegation": Schema.obj({"unlock_after_personal_ops": Schema.i(0, 20), "few_districts_penalty": Schema.n(0, 1),
 			# Уставший оперработник (флаг tired_<id>) замечает наружку хуже.
 			"tired_penalty": Schema.opt(Schema.n(0, 1), 0.15)}),
@@ -624,7 +630,7 @@ static func _build() -> void:
 		"sites": Schema.arr(Schema.obj({
 			"site_id": Schema.id("site"),
 			"name": text,
-			"kind": Schema.e(["embassy", "fbi", "cia", "bank", "bar", "park", "pharmacy", "post_office", "bookshop", "tobacconist", "cleaners", "grocery", "gas_station", "hardware", "antiques", "cafe", "restaurant", "car_dealer", "mission"]),
+			"kind": Schema.e(["embassy", "fbi", "cia", "bank", "bar", "park", "pharmacy", "post_office", "bookshop", "tobacconist", "cleaners", "grocery", "gas_station", "hardware", "antiques", "cafe", "restaurant", "car_dealer", "mission", "museum", "church", "memorial", "motel", "parking"]),
 			"role": Schema.e(["stop", "target", "landmark"]),
 			"district": Schema.s("^[a-z_]+$", "район: латиница в нижнем регистре и «_»"),
 			"pos": Schema.obj({"x": Schema.n(0, 60), "y": Schema.n(0, 40)}),

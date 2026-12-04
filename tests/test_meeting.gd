@@ -7,7 +7,7 @@ const C := "tar_calloway_martin"
 
 
 func _do(s: Dictionary, action: Dictionary) -> Dictionary:
-	return Campaign.dispatch(s, H.content(), action)
+	return H.meet(s, action) if action.type == "meet" else Campaign.dispatch(s, H.content(), action)
 
 
 func _turn(tone: String, clue := "") -> Dictionary:
@@ -28,17 +28,18 @@ func test_meet_conditions() -> void:
 	eq(Meeting.meet_error(s, H.content(), C), "")
 	has_text(Meeting.meet_error(H.fresh(), H.content(), C), "не установлен")
 	var day: Dictionary = H.play(self, H.fresh(), H.quiet_week() + H.quiet_week() + [H.NEXT]).state
-	has_text(_do(day, {"type": "start_meeting", "target_id": C}).error, "не установлен")
-	var r := _do(s, {"type": "start_meeting", "target_id": C})
+	has_text(_do(day, {"type": "meet", "target_id": C}).error, "не установлен")
+	has_text(_do(s, {"type": "start_meeting", "target_id": C}).error, "оперативной карте")
+	var r := _do(s, {"type": "meet", "target_id": C})
 	eq(r.error, "")
 	eq(r.state.meeting.rapport, 10, "стартовый Раппорт — из досье")
 	eq(r.state.meeting.anxiety, 20)
-	has_text(_do(r.state, {"type": "start_meeting", "target_id": V}).error, "уже идёт")
+	has_text(_do(r.state, {"type": "meet", "target_id": V}).error, "уже идёт")
 	has_text(_do(r.state, H.NEXT).error, "Идёт встреча")
 
 
 func test_winning_line_recruits() -> void:
-	var s: Dictionary = _do(_evening(), {"type": "start_meeting", "target_id": C}).state
+	var s: Dictionary = _do(_evening(), {"type": "meet", "target_id": C}).state
 	has_text(_do(s, {"type": "meeting_offer"}).error, "Рано")
 	s = _do(s, _turn("ego")).state
 	eq([s.meeting.rapport, s.meeting.anxiety], [22, 20])
@@ -60,7 +61,7 @@ func test_winning_line_recruits() -> void:
 
 
 func test_early_trump_and_failure() -> void:
-	var s: Dictionary = _do(_evening(), {"type": "start_meeting", "target_id": C}).state
+	var s: Dictionary = _do(_evening(), {"type": "meet", "target_id": C}).state
 	var d := Meeting.dialog_for(H.content(), C)
 	var fx := Meeting.turn_effects(d, s.meeting, "pressure", "clue_calloway_rent_call")
 	eq(fx, {"dr": -5, "da": 40, "ready": false}, "компромат о деньгах на старте — всплеск Тревоги")
@@ -78,7 +79,7 @@ func test_early_trump_and_failure() -> void:
 
 
 func test_abort_keeps_rapport_and_cools_down() -> void:
-	var s: Dictionary = _do(_evening(), {"type": "start_meeting", "target_id": C}).state
+	var s: Dictionary = _do(_evening(), {"type": "meet", "target_id": C}).state
 	s = _do(s, _turn("ego")).state
 	s = _do(s, _turn("pressure")).state
 	eq([s.meeting.rapport, s.meeting.anxiety], [22, 30])
@@ -87,11 +88,11 @@ func test_abort_keeps_rapport_and_cools_down() -> void:
 	eq(r.state.targets[C].rapport, 22, "Раппорт сохранён")
 	eq(r.state.targets[C].paranoia, 30 - int(H.content().balance.meeting.anxiety_cooldown), "Тревога спала")
 	ok(not r.state.targets[C].lost)
-	has_text(_do(r.state, {"type": "start_meeting", "target_id": C}).error, "через неделю")
+	has_text(_do(r.state, {"type": "meet", "target_id": C}).error, "через неделю")
 
 
 func test_slip_becomes_clue() -> void:
-	var s: Dictionary = _do(_evening(), {"type": "start_meeting", "target_id": V}).state
+	var s: Dictionary = _do(_evening(), {"type": "meet", "target_id": V}).state
 	var take := {"type": "take_clue", "clue_id": "clue_vargas_slip_cash"}
 	has_text(_do(s, take).error, "не прозвучала")
 	for tone in ["pragmatic", "pragmatic", "empathy"]:
@@ -138,7 +139,7 @@ func test_coercion_makes_unstable_agent() -> void:
 	eq(Meeting.is_coercive(c, V, "empathy", "clue_vargas_drawer_memo"), 1, "компромат — принуждение")
 	eq(Meeting.is_coercive(c, V, "empathy", "clue_vargas_clinic_debt"), 0)
 	# Кэллоуэй: эго и деньги без нажима — чистая вербовка.
-	var s: Dictionary = _do(_evening(), {"type": "start_meeting", "target_id": C}).state
+	var s: Dictionary = _do(_evening(), {"type": "meet", "target_id": C}).state
 	for a in [_turn("ego"), _turn("ego", "clue_calloway_post_review"), _turn("ego", "clue_calloway_vgu_profile")]:
 		s = _do(s, a).state
 	var clean := _do(s, {"type": "meeting_offer"})
@@ -158,3 +159,34 @@ func test_coercion_makes_unstable_agent() -> void:
 	var gone := H.play(self, st, [H.NEXT, H.report("truth")])
 	ok(gone.state.targets[C].lost, "агент порвал связь")
 	ok(gone.events.any(func(e): return e.type == "agent_broke"))
+
+
+## Весь путь: в среду — встреча на карте, в пятницу — маршрут; чисто — беседа сразу.
+func test_meeting_exit() -> void:
+	var c := H.content()
+	# Неделя 4, среда: кандидаты установлены, заключения утверждены.
+	var s: Dictionary = H.play(self, _evening(), [H.NEXT, H.report("truth"), H.NEXT]).state
+	eq(s.phase, "day")
+	var id := Meeting.exit_id("dlg_a1_calloway")
+	ok(Campaign.available_ops(s, c).any(func(o): return o.op_id == id), "встреча — на карте")
+	eq(Campaign.op_by_id(c, id).location.site_id, "site_potomac_cellar")
+	has_text(Campaign.op_by_id(c, id).title.ru, "Мартин Кэллоуэй")
+	var plan := H.plan(id)
+	var deleg: Dictionary = plan.duplicate()
+	deleg.operative = "op_technician"
+	has_text(_do(s, deleg).error, "сам")
+	var r := _do(s, plan)
+	eq(r.error, "", "встреча вне лимита двух выходов")
+	ok(Meeting.exit_tail_chance(s, c) >= 10, "вероятность наружки видна")
+	s = r.state
+	s.routes[id].tail = false
+	has_text(_do(s, {"type": "start_meeting", "target_id": C}).error, "карте")
+	s = H.play(self, s, [H.NEXT]).state
+	r = _do(s, H.resolve(id))
+	eq(r.error, "")
+	ok(r.state.meeting != null and r.state.meeting.target_id == C, "маршрут чист — беседа на месте")
+	ok(r.events.any(func(e): return e.type == "meeting_started"))
+	# Заметил наружку — встреча отменена, беседы нет, в следующую среду можно снова.
+	var ab := _do(s, H.resolve(id, "abort"))
+	eq(ab.state.meeting, null)
+	eq(ab.state.op_results[id], "aborted")

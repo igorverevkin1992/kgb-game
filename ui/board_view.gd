@@ -237,10 +237,10 @@ static func _dossier(t: Dictionary, ts: Dictionary) -> Control:
 		var ab := Style.paper_button(T.t("board.analysis"), "analysis-" + t.target_id)
 		ab.pressed.connect(Game.open_analysis.bind(t.target_id))
 		actions.add_child(ab)
-	# Встреча на «Тембр-2М»: вечером и по утверждённому досье.
-	if an.approved and Meeting.meet_error(s, Game.content, t.target_id) == "":
-		var mb := Style.paper_button(T.t("board.meet"), "meet-" + t.target_id)
-		mb.pressed.connect(Game.start_meeting.bind(t.target_id))
+	# Встреча — выход в город: назначается на оперативной карте.
+	if an.approved and Meeting.meet_error(s, Game.content, t.target_id, true) == "":
+		var mb := Style.paper_button(T.t("board.meetMap"), "meet-" + t.target_id)
+		mb.pressed.connect(Game.open.bind("map"))
 		actions.add_child(mb)
 	if actions.get_child_count() > 0:
 		v.add_child(actions)

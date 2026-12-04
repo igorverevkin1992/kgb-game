@@ -145,7 +145,8 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				return _reject(state, "Выходы в город готовят в среду, а сейчас %s" % phase_ru)
 			if not available_ops(s, content).any(func(o): return o.op_id == action.op_id):
 				return _reject(state, "Мероприятие «%s» сейчас недоступно" % _op_title(content, action.op_id))
-			if s.planned_ops.size() >= int(content.balance.ops.per_week):
+			# Встречи с кандидатами и агентами в лимит выходов недели не входят.
+			if not Meeting.is_exit(action.op_id) and s.planned_ops.filter(func(id): return not Meeting.is_exit(id)).size() >= int(content.balance.ops.per_week):
 				return _reject(state, "На неделю можно подготовить не больше %d выходов" % content.balance.ops.per_week)
 			var expense := int(content.balance.finance.op_expense_usd)
 			if int(s.fund_usd) < expense:
@@ -155,6 +156,8 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				return _reject(state, "Проверочный маршрут — это три разные бытовые точки на карте")
 			var op := op_by_id(content, action.op_id)
 			var who: String = action.get("operative", Delegation.RESIDENT)
+			if who != Delegation.RESIDENT and op.type == "personal_meeting":
+				return _reject(state, "На личные встречи заместитель резидента ходит сам. Подчинённому можно поручить тайник или разведку места")
 			if who != Delegation.RESIDENT:
 				if Delegation.operative(content, who).is_empty():
 					return _reject(state, "Такого оперработника нет")
@@ -166,9 +169,17 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 			var time: String = action.get("time", "day")
 			if not Paperwork.TIMES.has(time):
 				return _reject(state, "Время выхода — утро, день или вечер")
+			# Выход-встреча: будет ли наружка, решает бросок с видимой вероятностью (растёт с наружкой ФБР).
+			var meet_tail := false
+			if op.has("meeting_dialog"):
+				op = op.duplicate(true)
+				meet_tail = _roll(ctx) * 100.0 < float(Meeting.exit_tail_chance(s, content))
+				var tails: Array = content.cues.filter(func(x): return x.kind == "tail").map(func(x): return x.tag)
+				op.sdr.surveillance_present = meet_tail
+				op.sdr.repeating_cue = tails[int(floor(_roll(ctx) * tails.size()))] if meet_tail and not tails.is_empty() else null
 			var obs := _build_observations(ctx, op, stops)
 			s.routes[op.op_id] = {"stops": route.duplicate(), "observations": obs, "operative": who, "time": time,
-				"cleared": _radio_cleared(ctx, op, obs)}
+				"cleared": _radio_cleared(ctx, op, obs), "tail": meet_tail}
 			s.planned_ops.append(op.op_id)
 			_emit(ctx, {"type": "op_planned", "op_id": op.op_id})
 
@@ -186,6 +197,8 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				return _reject(state, "В город выходят в пятницу, а сейчас %s" % phase_ru)
 			if not s.planned_ops.has(action.op_id):
 				return _reject(state, "Этот выход не готовился")
+			if s.meeting != null:
+				return _reject(state, "Сначала закончите идущую встречу")
 			var who: String = s.routes.get(action.op_id, {}).get("operative", Delegation.RESIDENT)
 			var decision: String = action.get("decision", "continue")
 			if who != Delegation.RESIDENT:
@@ -293,6 +306,8 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				err = Meeting.conversation_error(s, content, did)
 			else:
 				err = Meeting.handling_error(s, content, did)
+			if Meeting.needs_exit(hdd if did != "" else Meeting.dialog_for(content, tid)):
+				err = "Встречу назначают выходом в город на оперативной карте: в среду — маршрут, в пятницу — проверка; если чисто, беседа начнётся на месте."
 			if err != "":
 				return _reject(state, err)
 			s.meeting = Meeting.start(s, content, tid, did)
@@ -793,7 +808,7 @@ static func _resolve_op(ctx: Dictionary, op: Dictionary, decision: String) -> vo
 	var site_id: String = op.location.site_id
 	var visits: int = s.site_visits.get(site_id, 0)
 	s.site_visits[site_id] = visits + 1
-	if visits > 0:
+	if visits > 0 and not op.has("meeting_dialog"):  # место встреч с агентом — его привычный маршрут
 		_add_risk(ctx, "sog_heat", b.site_reuse_per_use * visits, "site_reuse")
 	var target = MapGeo.site(content, site_id)
 	if target != null and not MapGeo.within_zone(content, target):
@@ -822,6 +837,28 @@ static func _resolve_op(ctx: Dictionary, op: Dictionary, decision: String) -> vo
 	for clue in content.clues:
 		if clue.source.channel == "field" and clue.source.from == op.op_id:
 			_give_clue(ctx, clue.clue_id)
+	_start_exit_meeting(ctx, op)
+
+
+## Выход прошёл (чисто или с пропущенным хвостом): если это встреча — беседа начинается сразу,
+## на месте. Ужин в Джорджтауне и подобные мероприятия (`requires_op` беседы) — тоже встреча.
+static func _start_exit_meeting(ctx: Dictionary, op: Dictionary) -> void:
+	var s: Dictionary = ctx.s
+	var content: Dictionary = ctx.content
+	var did: String = op.get("meeting_dialog", "")
+	if did == "":
+		for d in content.dialogs:
+			if String(d.get("requires_op", "")) == op.op_id and not Meeting.is_agreement(d):
+				did = d.dialog_id
+	if did == "" or s.meeting != null:
+		return
+	var d := Meeting.dialog_by_id(content, did)
+	var handling := Meeting.is_handling(d)
+	var err := Meeting.handling_error(s, content, did, true) if handling else Meeting.meet_error(s, content, d.target_id, true)
+	if err != "":
+		return
+	s.meeting = Meeting.start(s, content, d.target_id, did if handling else "")
+	_emit(ctx, {"type": "meeting_started", "target_id": d.target_id, "dialog_id": did, "op_id": op.op_id})
 
 
 ## Конец встречи: запись уходит на катушку, исход применяется к цели.
@@ -1399,6 +1436,8 @@ static func _end(ctx: Dictionary, ending: String) -> void:
 # ——— Селекторы ———
 
 static func op_by_id(content: Dictionary, id: String) -> Dictionary:
+	if Meeting.is_exit(id):
+		return Meeting.exit_op(content, id.trim_prefix(Meeting.EXIT_PREFIX))
 	for o in content.ops:
 		if o.op_id == id:
 			return o
@@ -1465,13 +1504,15 @@ static func available_ops(s: Dictionary, content: Dictionary) -> Array:
 			and op.get("requires_flags", []).all(func(f): return s.flags.has(f)) \
 			and op.get("requires_decisions", []).all(func(d): return s.decisions.has(d)) \
 			and (op.get("contact_target_id", "") == "" or (s.targets.has(op.contact_target_id) and analysis_state(s, op.contact_target_id).approved \
-				and not s.targets[op.contact_target_id].recruited)))
+				and not s.targets[op.contact_target_id].recruited))) + Meeting.exits(s, content)
 
 
 ## Есть ли хвост на маршруте. Вовремя свернув на бытовую легенду, игрок «спасает операцию»:
 ## повторный выход после отказа проходит чисто (GDD, Блок 3).
 ## «Слепое окно»: агент с графиками наружки знает пересменку бригад — на таком выходе хвоста нет.
 static func tail_present(s: Dictionary, op: Dictionary, content := {}) -> bool:
+	if op.has("meeting_dialog"):  # выход-встреча: наружку бросили при планировании
+		return bool(s.routes.get(op.op_id, {}).get("tail", false))
 	if not op.sdr.surveillance_present or s.op_results.get(op.op_id) == "aborted":
 		return false
 	return not blind_window(s, op, content)

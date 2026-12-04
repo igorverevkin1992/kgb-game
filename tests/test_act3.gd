@@ -14,7 +14,7 @@ const BIG := "op_a3_big_drop"
 
 
 func _do(s: Dictionary, a: Dictionary) -> Dictionary:
-	return Campaign.dispatch(s, H.content(), a)
+	return H.meet(s, a) if a.type == "meet" else Campaign.dispatch(s, H.content(), a)
 
 
 func _act3(agents: Array = []) -> Dictionary:
@@ -31,7 +31,7 @@ func _dinner_day(agents: Array = []) -> Dictionary:
 
 func _win_meeting(s: Dictionary) -> Dictionary:
 	return H.play(self, s, [
-		{"type": "start_meeting", "target_id": CAL},
+		{"type": "meet", "target_id": CAL},
 		{"type": "meeting_turn", "tone": "pragmatic"},
 		{"type": "meeting_turn", "tone": "pragmatic"},
 		{"type": "meeting_turn", "tone": "ego", "clue_id": "clue_caldwell_snobs"},
@@ -72,7 +72,7 @@ func test_blackmail_at_start_ends_meeting() -> void:
 	s.clues.append("clue_caldwell_by_jenkins")  # донесение Дженкинс о взыскании
 	# Приколоть компромат и сразу выложить его — Колдуэлл уходит писать рапорт.
 	s = _do(s, {"type": "pin_clue", "clue_id": "clue_caldwell_by_jenkins", "target_id": CAL, "axis": "compromise"}).state
-	var r: Dictionary = H.play(self, s, [{"type": "start_meeting", "target_id": CAL},
+	var r: Dictionary = H.play(self, s, [{"type": "meet", "target_id": CAL},
 		{"type": "meeting_turn", "tone": "pressure", "clue_id": "clue_caldwell_by_jenkins"}]).state
 	ok(r.meeting == null and r.targets[CAL].lost, "шантаж на старте — подход провален")
 

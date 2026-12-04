@@ -34,6 +34,7 @@ static func check(content: Dictionary, file_of: Dictionary, opts := {}) -> Array
 	_tasks(ctx)
 	_evidence(ctx)
 	_paperwork(ctx)
+	_meeting_places(ctx)
 	_act2(ctx)
 	_act3(ctx)
 	_act4(ctx)
@@ -613,6 +614,23 @@ static func _collect_ru(v: Variant, id: String, where: String, out: Array) -> vo
 ## 16. Архив: записи открываются по событиям, которые движок испускает.
 ## Вещдоки: у каждого предмета есть верная деталь, сведения существуют, неделя внутри фазы.
 ## Документы с механикой: ссылки резолюций, обстановки и решений корректны.
+## Встречи с кандидатами и агентами — выходы на карте: у беседы есть место (точка карты) или
+## признак встречи за рубежом.
+static func _meeting_places(ctx: Dictionary) -> void:
+	var c: Dictionary = ctx.content
+	for d in c.dialogs:
+		if Meeting.is_conversation(d):
+			continue
+		var site := String(d.get("site_id", ""))
+		var abroad: bool = d.get("abroad", false)
+		if site == "" and not abroad:
+			_push(ctx, "error", "dialog", "У встречи нет места: укажите site_id (точка карты) или abroad: true (встреча за рубежом)", "%s.site_id" % d.dialog_id, d.dialog_id)
+		elif site != "" and abroad:
+			_push(ctx, "error", "dialog", "У встречи за рубежом не нужно место на карте: уберите site_id или abroad", "%s.site_id" % d.dialog_id, d.dialog_id)
+		elif site != "" and MapGeo.site(c, site) == null:
+			_push(ctx, "error", "dialog", "Нет точки карты «%s» для встречи" % site, "%s.site_id" % d.dialog_id, d.dialog_id)
+
+
 static func _paperwork(ctx: Dictionary) -> void:
 	var c: Dictionary = ctx.content
 	var ops := {}

@@ -75,7 +75,7 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 	await press("analysis-submit")
 	ok(not exists("analysis-panel"), "форма закрылась")
 	ok(exists("stamp-approved"), "штамп «В разработку»")
-	await press("meet-" + C)
+	await meet(C)
 	ok(exists("module-panel-dialog"), "встреча на «Тембр-2М»")
 	await press("tone-ego")
 	await press("trump-clue_calloway_post_review")

@@ -56,6 +56,30 @@ static func pay(target_id: String, amount := -1, instrument := "cash", parts := 
 	return {"type": "pay_agent", "target_id": target_id, "amount": a, "instrument": instrument, "parts": parts}
 
 
+## Псевдодействие тестов {type: "meet", target_id | dialog_id}: выход-встреча в пятницу прошла
+## чисто — беседа идёт. Короткий путь для тестов самой беседы; весь путь через карту (среда —
+## маршрут, пятница — вердикт) проверяет test_meeting_exit. Встречи за рубежом и разговоры —
+## обычное start_meeting. Если беседа уже началась на выходе — ничего не делает.
+static func meet(s: Dictionary, a: Dictionary) -> Dictionary:
+	var c := content()
+	var did: String = a.get("dialog_id", "")
+	var d := Meeting.dialog_by_id(c, did) if did != "" else Meeting.dialog_for(c, a.get("target_id", ""))
+	if not Meeting.needs_exit(d):
+		var sa: Dictionary = {"type": "start_meeting", "target_id": a.get("target_id", "")}
+		if did != "":
+			sa.dialog_id = did
+		return Campaign.dispatch(s, c, sa)
+	if s.meeting != null and s.meeting.dialog_id == d.dialog_id:
+		return {"state": s, "events": [], "error": ""}
+	var handling := Meeting.is_handling(d)
+	var err := Meeting.handling_error(s, c, d.dialog_id) if handling else Meeting.meet_error(s, c, d.target_id)
+	if err != "":
+		return {"state": s, "events": [], "error": err}
+	var out: Dictionary = s.duplicate(true)
+	out.meeting = Meeting.start(out, c, d.target_id, d.dialog_id if handling else "")
+	return {"state": out, "events": [{"type": "meeting_started", "target_id": d.target_id, "dialog_id": d.dialog_id}], "error": ""}
+
+
 static func resolve(op_id: String, decision := "continue") -> Dictionary:
 	return {"type": "resolve_op", "op_id": op_id, "decision": decision}
 
@@ -71,7 +95,7 @@ static func play(t: TestCase, state: Dictionary, actions: Array, collect := true
 	for a in actions:
 		if a.type == "submit_report":
 			s = auto_decide(s)
-		var r := Campaign.dispatch(s, content(), a)
+		var r := meet(s, a) if a.type == "meet" else Campaign.dispatch(s, content(), a)
 		if r.error != "":
 			t.failures.append("действие %s отклонено: %s" % [JSON.stringify(a), r.error])
 			break
@@ -166,7 +190,7 @@ static func run(state: Dictionary, actions: Array) -> Dictionary:
 	for a in actions:
 		if a.type == "submit_report":
 			s = auto_decide(s)
-		var r := Campaign.dispatch(s, content(), a)
+		var r := meet(s, a) if a.type == "meet" else Campaign.dispatch(s, content(), a)
 		if r.error != "":
 			push_error("действие %s отклонено: %s" % [JSON.stringify(a), r.error])
 			return s

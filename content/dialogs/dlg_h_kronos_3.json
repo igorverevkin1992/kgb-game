@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_kronos_3",
   "target_id": "tar_caldwell_arthur",
+  "abroad": true,
   "kind": "handling",
   "order": 3,
   "requires": {

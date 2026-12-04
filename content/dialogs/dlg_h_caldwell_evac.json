@@ -1,6 +1,7 @@
 {
   "dialog_id": "dlg_h_caldwell_evac",
   "target_id": "tar_caldwell_arthur",
+  "site_id": "site_georgetown_church",
   "kind": "handling",
   "order": 4,
   "requires": {

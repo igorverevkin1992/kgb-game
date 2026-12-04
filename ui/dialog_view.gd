@@ -448,13 +448,17 @@ static func _candidates(s: Dictionary) -> Control:
 		if ts.recruited and not ts.lost:
 			row.add_child(_handling_slot(s, c, t))
 		if not ts.recruited and not ts.lost:
-			var err := Meeting.meet_error(s, c, t.target_id)
-			if err == "":
-				var b := Style.button(T.t("dialog.meet"), "meet-" + t.target_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
-				b.pressed.connect(Game.start_meeting.bind(t.target_id))
-				row.add_child(b)
+			var md := Meeting.dialog_for(c, t.target_id)
+			if Meeting.needs_exit(md):
+				row.add_child(_map_slot(s, md, Meeting.meet_error(s, c, t.target_id, true), "meet-" + t.target_id))
 			else:
-				row.add_child(Style.para(err, 400, Style.mono(), 13, Color("#f2b994")))
+				var err := Meeting.meet_error(s, c, t.target_id)
+				if err == "":
+					var b := Style.button(T.t("dialog.meet"), "meet-" + t.target_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
+					b.pressed.connect(Game.start_meeting.bind(t.target_id))
+					row.add_child(b)
+				else:
+					row.add_child(Style.para(err, 400, Style.mono(), 13, Color("#f2b994")))
 		p.add_child(row)
 		v.add_child(p)
 	if not any:
@@ -486,10 +490,16 @@ static func _handling_slot(s: Dictionary, c: Dictionary, t: Dictionary) -> Contr
 	var nxt := Meeting.next_handling(s, c, t.target_id)
 	if nxt.is_empty():
 		return box
-	var err := Meeting.handling_error(s, c, nxt.dialog_id)
 	# Название встречи без повтора «Встреча на связи:» — он уже есть в строке выше.
 	var title := T.loc(nxt.title).trim_prefix("Встреча на связи: ")
+	if Meeting.needs_exit(nxt):
+		box.add_child(Style.para(T.t("dialog.handlingNext", {"title": title}), 400, Style.mono(), 14, Style.PAPER))
+		box.add_child(Style.para(_stakes(nxt), 400, Style.mono(), 14, Style.PAPER))
+		box.add_child(_map_slot(s, nxt, Meeting.handling_error(s, c, nxt.dialog_id, true), "handle-" + nxt.dialog_id))
+		return box
+	var err := Meeting.handling_error(s, c, nxt.dialog_id)
 	if err == "":
+		box.add_child(Style.para(T.t("dialog.abroad"), 400, Style.mono(), 13, Color(Style.PAPER, 0.75)))
 		var b := Style.button(T.t("dialog.handlingMeet", {"title": title}), "handle-" + nxt.dialog_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 14)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x = 400
@@ -499,6 +509,24 @@ static func _handling_slot(s: Dictionary, c: Dictionary, t: Dictionary) -> Contr
 	else:
 		box.add_child(Style.para(T.t("dialog.handlingNext", {"title": title}), 400, Style.mono(), 14, Style.PAPER))
 		box.add_child(Style.para(err, 400, Style.mono(), 14, Color("#f2b994")))
+	return box
+
+
+## Встреча в Вашингтоне — выход на карте: назначена, можно назначить (кнопка «К карте») или причина.
+static func _map_slot(s: Dictionary, d: Dictionary, err: String, node_name: String) -> Control:
+	var box := Style.vbox(4)
+	box.custom_minimum_size.x = 400
+	if s.planned_ops.has(Meeting.exit_id(d.dialog_id)):
+		var l := Style.para(T.t("dialog.meetPlanned"), 400, Style.mono(), 13, Color("#b9d99a"))
+		l.name = node_name + "-planned"
+		box.add_child(l)
+	elif err == "":
+		box.add_child(Style.para(T.t("dialog.meetOnMap"), 400, Style.mono(), 13, Style.PAPER))
+		var b := Style.button(T.t("board.meetMap"), node_name, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 14)
+		b.pressed.connect(Game.open.bind("map"))
+		box.add_child(b)
+	else:
+		box.add_child(Style.para(err, 400, Style.mono(), 13, Color("#f2b994")))
 	return box
 
 

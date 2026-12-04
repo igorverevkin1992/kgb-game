@@ -71,6 +71,14 @@ GEO = {
     "site_nottoway_park": (38.8810, -77.2590),
     "site_great_falls": (38.9985, -77.2553),
     "site_old_town_antiques": (38.8045, -77.0460),
+    "site_clarendon_cafe": (38.8878, -77.0935),
+    "site_dupont_cafe": (38.91, -77.0437),
+    "site_national_gallery": (38.8913, -77.0199),
+    "site_alexandria_waterfront": (38.8055, -77.0385),
+    "site_tysons_corner_mall": (38.9172, -77.2205),
+    "site_georgetown_church": (38.9098, -77.0678),
+    "site_lincoln_memorial": (38.8893, -77.0502),
+    "site_lee_highway_motel": (38.864, -77.285),
 }
 
 

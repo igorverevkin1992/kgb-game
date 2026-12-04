@@ -19,6 +19,9 @@ func _init() -> void:
 				", ".join(s.flags.filter(func(f): return not f.begins_with("mode_")))])
 		if s.get("polygraph") != null:
 			print("   полиграф: %s (подготовка: %s)" % [s.polygraph.result, ", ".join(s.polygraph.prep)])
+		var keys: Array = r.heat.keys().filter(func(k): return k.begins_with("sog_heat:"))
+		keys.sort_custom(func(a, b): return r.heat[a] > r.heat[b])
+		print("   наружка по причинам: %s" % ", ".join(keys.map(func(k): return "%s %+d" % [k.trim_prefix("sog_heat:"), r.heat[k]])))
 		for e in r.errors:
 			print("   ! " + e)
 	quit()

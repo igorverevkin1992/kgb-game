@@ -26,6 +26,72 @@ static func dialog_for(content: Dictionary, target_id: String) -> Dictionary:
 	return {}
 
 
+# ——— Встреча — выход в город на оперативной карте ———
+## С кандидатом или агентом встречаются не на магнитофоне, а выходом в город: в среду назначить,
+## в пятницу пройти проверочный маршрут. Вердикт «чисто» — беседа начинается сразу. Выход —
+## «meet_<dialog_id>», место — `site_id` беседы. Встречи за рубежом (`abroad`) — без карты.
+const EXIT_PREFIX := "meet_"
+
+
+static func exit_id(dialog_id: String) -> String:
+	return EXIT_PREFIX + dialog_id
+
+
+static func is_exit(op_id: String) -> bool:
+	return op_id.begins_with(EXIT_PREFIX)
+
+
+## Нужна ли для беседы встреча на карте (кандидат или агент, не за рубежом).
+static func needs_exit(d: Dictionary) -> bool:
+	return not d.is_empty() and not is_conversation(d) and not d.get("abroad", false) and String(d.get("site_id", "")) != ""
+
+
+## Выход-встреча как мероприятие на карте (те же поля, что у content/ops).
+static func exit_op(content: Dictionary, dialog_id: String) -> Dictionary:
+	var d := dialog_by_id(content, dialog_id)
+	if not needs_exit(d):
+		return {}
+	var t := Campaign.target_by_id(content, d.target_id)
+	var name: String = t.get("name", {}).get("ru", d.target_id)
+	var title := ("Встреча на связи: %s" if is_handling(d) else "Вербовочная беседа: %s") % name
+	return {
+		"op_id": exit_id(dialog_id), "act": 1, "week": 0, "type": "personal_meeting",
+		"title": {"ru": title}, "operative_id": Delegation.RESIDENT,
+		"location": {"site_id": d.site_id},
+		"sdr": {"surveillance_present": false, "repeating_cue": null, "abort_penalty_days": 1},
+		"requires_targets_unlocked": [], "meeting_dialog": dialog_id, "target_id": d.target_id,
+	}
+
+
+## Вероятность наружки на выходе-встрече, %: растёт со шкалой «Наружка ФБР» (видна на карте).
+static func exit_tail_chance(s: Dictionary, content: Dictionary) -> int:
+	var b: Dictionary = content.balance.meeting
+	return clampi(int(b.get("exit_tail_base", 10)) + int(round(float(s.risks.sog_heat) * float(b.get("exit_tail_per_heat", 0.4)))), 0, 95)
+
+
+## Почему встречу нельзя назначить на карте ("" — можно).
+static func exit_error(s: Dictionary, content: Dictionary, dialog_id: String) -> String:
+	var d := dialog_by_id(content, dialog_id)
+	if not needs_exit(d):
+		return "Эта встреча проходит без выхода в город."
+	return handling_error(s, content, dialog_id, true) if is_handling(d) else meet_error(s, content, d.target_id, true)
+
+
+## Встречи, которые можно назначить на карте сейчас: по одной на кандидата или агента.
+static func exits(s: Dictionary, content: Dictionary) -> Array:
+	var out: Array = []
+	for t in content.targets:
+		var ts = s.targets.get(t.target_id)
+		if ts == null or ts.lost:
+			continue
+		var d := next_handling(s, content, t.target_id) if ts.recruited else dialog_for(content, t.target_id)
+		if d.is_empty() or not needs_exit(d) or s.planned_ops.has(exit_id(d.dialog_id)):
+			continue
+		if exit_error(s, content, d.dialog_id) == "":
+			out.append(exit_op(content, d.dialog_id))
+	return out
+
+
 static func is_handling(d: Dictionary) -> bool:
 	return d.get("kind", "recruitment") == "handling"
 
@@ -52,16 +118,15 @@ static func conversations(s: Dictionary, content: Dictionary) -> Array:
 	return content.dialogs.filter(func(d): return is_conversation(d) and conversation_error(s, content, d.dialog_id) == "")
 
 
-## Сколько дел ждёт на магнитофоне: кандидаты, к которым можно идти на встречу, встречи на
-## связи и разговоры, повод для которых уже есть (ещё не проведённые; день недели не важен —
-## счётчик на столе виден и в понедельник).
+## Сколько дел ждёт на магнитофоне: встречи за рубежом, разговоры, повод для которых уже есть, и
+## неразобранные донесения (день недели не важен — счётчик на столе виден и в понедельник).
+## Встречи в Вашингтоне назначают на оперативной карте — их здесь не считаем.
 static func pending_count(s: Dictionary, content: Dictionary) -> int:
 	var n := 0
 	for t in content.targets:
-		if meet_error(s, content, t.target_id) == "":
-			n += 1
+		# Встречи в Вашингтоне назначают на карте; на магнитофоне ждут только встречи за рубежом.
 		var nxt := next_handling(s, content, t.target_id)
-		if not nxt.is_empty() and handling_error(s, content, nxt.dialog_id) == "":
+		if not nxt.is_empty() and not needs_exit(nxt) and handling_error(s, content, nxt.dialog_id, true) == "":
 			n += 1
 	for d in content.dialogs:
 		if is_conversation(d) and not s.get("handled", {}).has(d.dialog_id) and _requires_met(s, d):
@@ -125,7 +190,7 @@ static func next_handling(s: Dictionary, content: Dictionary, target_id: String)
 
 
 ## Почему нельзя провести встречу на связи ("" — можно).
-static func handling_error(s: Dictionary, content: Dictionary, dialog_id: String) -> String:
+static func handling_error(s: Dictionary, content: Dictionary, dialog_id: String, planning := false) -> String:
 	var d := dialog_by_id(content, dialog_id)
 	if d.is_empty() or not is_handling(d):
 		return "Такой встречи нет."
@@ -144,9 +209,9 @@ static func handling_error(s: Dictionary, content: Dictionary, dialog_id: String
 		return "Её можно будет провести, когда «Кроноса» вызовут на полиграф."
 	if req.get("polygraph", false) and s.polygraph.result != "":
 		return "Проверка на полиграфе уже позади."
-	if s.meeting != null:
+	if not planning and s.meeting != null:
 		return "Сейчас уже идёт другая встреча."
-	if s.phase != "evening":
+	if not planning and s.phase != "evening":
 		return "Встречи на связи проводятся по пятницам."
 	if s.tapes.any(func(t): return t.target_id == d.target_id and t.week == s.week):
 		return "С этим агентом вы уже встречались на этой неделе."
@@ -168,7 +233,7 @@ static func trump_for(dialog: Dictionary, clue_id: String) -> Dictionary:
 
 
 ## Почему нельзя назначить встречу ("" — можно).
-static func meet_error(s: Dictionary, content: Dictionary, target_id: String) -> String:
+static func meet_error(s: Dictionary, content: Dictionary, target_id: String, planning := false) -> String:
 	var ts = s.targets.get(target_id)
 	if ts == null or not ts.unlocked:
 		return "Кандидат ещё не установлен."
@@ -181,9 +246,9 @@ static func meet_error(s: Dictionary, content: Dictionary, target_id: String) ->
 	var need_op: String = dialog_for(content, target_id).get("requires_op", "")
 	if need_op != "" and not ["clean", "tail_missed"].has(s.op_results.get(need_op, "")):
 		return "Сначала проведите выход в город «%s» на оперативной карте." % Campaign.op_by_id(content, need_op).get("title", {}).get("ru", need_op)
-	if s.meeting != null:
+	if not planning and s.meeting != null:
 		return "Сейчас уже идёт другая встреча."
-	if s.phase != "evening":
+	if not planning and s.phase != "evening":
 		return "Встречи проводятся по пятницам."
 	if not Campaign.analysis_state(s, target_id).approved:
 		return "Сначала утвердите заключение по делу на доске мотивов."
