@@ -35,11 +35,11 @@ func test_order_and_conditions() -> void:
 	var s := _vargas_evening()
 	eq(Meeting.next_handling(s, H.content(), V).dialog_id, "dlg_h_vargas_1")
 	eq(Meeting.handling_error(s, H.content(), "dlg_h_vargas_1"), "")
-	has_text(Meeting.handling_error(s, H.content(), "dlg_h_vargas_2"), "по порядку")
+	has_text(Meeting.handling_error(s, H.content(), "dlg_h_vargas_2"), "очередь")
 	var day: Dictionary = H.play(self, H.fresh(), [H.NEXT]).state
 	day.targets[V].recruited = true
 	day.agents[V] = Finance.new_agent(day, H.content(), V)
-	has_text(Meeting.handling_error(day, H.content(), "dlg_h_vargas_1"), "вечер")
+	has_text(Meeting.handling_error(day, H.content(), "dlg_h_vargas_1"), "пятниц")
 	has_text(Meeting.handling_error(H.fresh(), H.content(), "dlg_h_vargas_1"), "завербованным")
 
 

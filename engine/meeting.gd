@@ -111,28 +111,28 @@ static func next_handling(s: Dictionary, content: Dictionary, target_id: String)
 static func handling_error(s: Dictionary, content: Dictionary, dialog_id: String) -> String:
 	var d := dialog_by_id(content, dialog_id)
 	if d.is_empty() or not is_handling(d):
-		return "Такой встречи нет"
+		return "Такой встречи нет."
 	var ts = s.targets.get(d.target_id)
 	if ts == null or not ts.recruited or ts.lost:
-		return "Встречи на связи — только с завербованным агентом"
+		return "Встречи на связи возможны только с завербованным агентом."
 	if next_handling(s, content, d.target_id).get("dialog_id", "") != dialog_id:
-		return "Эта встреча уже проведена или ещё не по порядку"
+		return "Эта встреча уже проведена или до неё ещё не дошла очередь."
 	var req: Dictionary = d.get("requires", {})
 	if int(s.act) < int(req.get("act", 1)):
-		return "Встреча — %s" % Fmt.op_phase_in(int(req.get("act", 1)))
+		return "Её можно будет провести %s." % Fmt.op_phase_in(int(req.get("act", 1)))
 	for f in req.get("flags", []):
 		if not s.flags.has(f):
-			return "Повода для встречи пока нет"
+			return "Повода для этой встречи пока нет."
 	if req.get("polygraph", false) and s.get("polygraph") == null:
-		return "Встреча — когда «Кроноса» вызовут на полиграф"
+		return "Её можно будет провести, когда «Кроноса» вызовут на полиграф."
 	if req.get("polygraph", false) and s.polygraph.result != "":
-		return "Проверка уже позади"
+		return "Проверка на полиграфе уже позади."
 	if s.meeting != null:
-		return "Встреча уже идёт"
+		return "Сейчас уже идёт другая встреча."
 	if s.phase != "evening":
-		return "Встречи назначают на вечер"
+		return "Встречи на связи проводятся по пятницам."
 	if s.tapes.any(func(t): return t.target_id == d.target_id and t.week == s.week):
-		return "С этим агентом вы уже встречались на этой неделе"
+		return "С этим агентом вы уже встречались на этой неделе."
 	return ""
 
 
@@ -154,24 +154,24 @@ static func trump_for(dialog: Dictionary, clue_id: String) -> Dictionary:
 static func meet_error(s: Dictionary, content: Dictionary, target_id: String) -> String:
 	var ts = s.targets.get(target_id)
 	if ts == null or not ts.unlocked:
-		return "Кандидат ещё не установлен"
+		return "Кандидат ещё не установлен."
 	if ts.recruited or ts.lost:
-		return "Работа с этим кандидатом уже закончена"
+		return "Работа с этим кандидатом уже закончена."
 	if dialog_for(content, target_id).is_empty():
 		if content.ops.any(func(o): return o.get("contact_target_id", "") == target_id):
-			return "Связь — только бесконтактная, через тайник: выход на карте"
-		return "Для этого кандидата нет беседы"
+			return "С этим кандидатом связь только бесконтактная — через тайник. Назначьте выход на оперативной карте."
+		return "Для этого кандидата беседа не предусмотрена."
 	var need_op: String = dialog_for(content, target_id).get("requires_op", "")
 	if need_op != "" and not ["clean", "tail_missed"].has(s.op_results.get(need_op, "")):
-		return "Встреча назначается выходом в город: «%s» на карте" % Campaign.op_by_id(content, need_op).get("title", {}).get("ru", need_op)
+		return "Сначала проведите выход в город «%s» на оперативной карте." % Campaign.op_by_id(content, need_op).get("title", {}).get("ru", need_op)
 	if s.meeting != null:
-		return "Встреча уже идёт"
+		return "Сейчас уже идёт другая встреча."
 	if s.phase != "evening":
-		return "Встречи назначают на вечер"
+		return "Встречи проводятся по пятницам."
 	if not Campaign.analysis_state(s, target_id).approved:
-		return "Сначала утвердите заключение по делу на доске мотивов"
+		return "Сначала утвердите заключение по делу на доске мотивов."
 	if s.tapes.any(func(t): return t.target_id == target_id and t.week == s.week):
-		return "С этим кандидатом вы уже встречались на этой неделе — вернитесь в другой день"
+		return "С этим кандидатом вы уже встречались на этой неделе. Следующая встреча — через неделю."
 	return ""
 
 

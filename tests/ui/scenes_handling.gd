@@ -19,7 +19,7 @@ func scene_handling_meeting() -> void:
 	Game.reset_for_test(_evening())
 	await frames(3)
 	await key(KEY_5)
-	has_text("candidate-" + V, "Встречи на связи: проведено 0 из 5")
+	has_text("candidate-" + V, "Встречи на связи с агентом: проведено 0 из 5")
 	has_text("candidate-" + V, "донесений сразу: 1")
 	await press("handle-dlg_h_vargas_1")
 	ok(exists("meeting"), "встреча идёт")
@@ -34,3 +34,17 @@ func scene_handling_meeting() -> void:
 	await press("meeting-offer")
 	eq(Game.state.handled.get("dlg_h_vargas_1"), "agreed")
 	has_text("tape-0", "договорились")
+
+
+## Встреча, которую пока нельзя провести: название отдельной строкой, причина — полным предложением.
+func scene_handling_not_yet() -> void:
+	var s := H.fresh()
+	s.targets[V].unlocked = true
+	s.targets[V].recruited = true
+	s.agents[V] = Finance.new_agent(s, H.content(), V)
+	Game.reset_for_test(s)
+	await frames(3)
+	await key(KEY_5)
+	has_text("candidate-" + V, "Следующая встреча —")
+	has_text("candidate-" + V, "проводятся по пятницам.")
+	await shot("dialog-handling-blocked")

@@ -86,7 +86,7 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 	await key(KEY_4)
 	await press("tranche-send")  # обещанное Кэллоуэю — аренда бара
 	await key(KEY_2)
-	has_text("dossier-" + C, "ЗАВЕРБОВАН")
+	has_text("dossier-" + C, "ВЕРБОВКА ПРОВЕДЕНА")
 	await shot("board-recruited")
 	await key(KEY_ESCAPE)
 	await press("advance-phase")

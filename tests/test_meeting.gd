@@ -87,7 +87,7 @@ func test_abort_keeps_rapport_and_cools_down() -> void:
 	eq(r.state.targets[C].rapport, 22, "Раппорт сохранён")
 	eq(r.state.targets[C].paranoia, 30 - int(H.content().balance.meeting.anxiety_cooldown), "Тревога спала")
 	ok(not r.state.targets[C].lost)
-	has_text(_do(r.state, {"type": "start_meeting", "target_id": C}).error, "другой день")
+	has_text(_do(r.state, {"type": "start_meeting", "target_id": C}).error, "через неделю")
 
 
 func test_slip_becomes_clue() -> void:

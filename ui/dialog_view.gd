@@ -402,15 +402,18 @@ static func _handling_slot(s: Dictionary, c: Dictionary, t: Dictionary) -> Contr
 	if nxt.is_empty():
 		return box
 	var err := Meeting.handling_error(s, c, nxt.dialog_id)
+	# Название встречи без повтора «Встреча на связи:» — он уже есть в строке выше.
+	var title := T.loc(nxt.title).trim_prefix("Встреча на связи: ")
 	if err == "":
-		var b := Style.button(T.t("dialog.handlingMeet", {"title": T.loc(nxt.title)}), "handle-" + nxt.dialog_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 14)
+		var b := Style.button(T.t("dialog.handlingMeet", {"title": title}), "handle-" + nxt.dialog_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 14)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x = 400
 		b.pressed.connect(Game.start_meeting.bind(t.target_id, nxt.dialog_id))
 		box.add_child(b)
 		box.add_child(Style.para(_stakes(nxt), 400, Style.mono(), 12, Color(Style.PAPER, 0.7)))
 	else:
-		box.add_child(Style.para("%s: %s" % [T.loc(nxt.title), err], 400, Style.mono(), 12, Color("#e2a27f")))
+		box.add_child(Style.para(T.t("dialog.handlingNext", {"title": title}), 400, Style.mono(), 12, Color(Style.PAPER, 0.85)))
+		box.add_child(Style.para(err, 400, Style.mono(), 12, Color("#e2a27f")))
 	return box
 
 
