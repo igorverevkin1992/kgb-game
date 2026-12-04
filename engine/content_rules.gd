@@ -380,8 +380,13 @@ static func _board(ctx: Dictionary) -> void:
 				_push(ctx, "error", "board", "Оговорка на встрече без фрагмента chunk: игроку нечего выделить в стенограмме", where, clue.clue_id)
 			elif not d.is_empty() and not _dialog_replies(d).any(func(t): return t.contains(clue.chunk)):
 				_push(ctx, "error", "board", "Фрагмента «%s» нет в репликах собеседника в беседе «%s» (нужно дословное совпадение)" % [clue.chunk, d.dialog_id], where, clue.clue_id)
+		elif clue.source.channel == "agent":
+			if not clue.has("chunk"):
+				_push(ctx, "error", "board", "Донесение агента без фрагмента chunk: игроку нечего подчеркнуть в записи на «Тембре»", where, clue.clue_id)
+			elif not String(clue.text.ru).contains(clue.chunk):
+				_push(ctx, "error", "board", "Фрагмента «%s» нет в тексте донесения (нужно дословное совпадение)" % clue.chunk, where, clue.clue_id)
 		elif clue.has("chunk"):
-			_push(ctx, "warning", "board", "Фрагмент chunk нужен только уликам из документов", where, clue.clue_id)
+			_push(ctx, "warning", "board", "Фрагмент chunk нужен только сведениям из документов, бесед и донесений", where, clue.clue_id)
 	for t in c.targets:
 		var a: Dictionary = t.analysis
 		if not t.approach.key_axes.has(a.leading_axis):

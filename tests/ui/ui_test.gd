@@ -147,6 +147,8 @@ func _collect_docs(s: Dictionary) -> Dictionary:
 	for cable_id in s.delivered_cables:
 		for clue in Campaign.untaken_chunks(s, Game.content, cable_id):
 			s = Campaign.dispatch(s, Game.content, {"type": "take_clue", "clue_id": clue.clue_id}).state
+	for clue in Campaign.untaken_reports(s, Game.content):
+		s = Campaign.dispatch(s, Game.content, {"type": "take_clue", "clue_id": clue.clue_id}).state
 	return s
 
 

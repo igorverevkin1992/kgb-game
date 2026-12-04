@@ -93,6 +93,7 @@ static func new_campaign(content: Dictionary) -> Dictionary:
 		"arrived": {},
 		"radio": false,
 		"play_seconds": 0,
+		"reports": {},
 		"away": {},
 		"personal_ops": 0,
 		"package": null,
@@ -227,8 +228,10 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 
 		"take_clue":
 			var clue := clue_by_id(content, action.clue_id)
-			if clue.is_empty() or not ["document", "meeting"].has(clue.source.channel):
+			if clue.is_empty() or not ["document", "meeting", "agent"].has(clue.source.channel):
 				return _reject(state, "Эти сведения нельзя взять из документов")
+			if clue.source.channel == "agent" and not s.get("reports", {}).has(clue.clue_id):
+				return _reject(state, "Этого донесения ещё нет на магнитофоне")
 			if clue.source.channel == "document" and not s.delivered_cables.has(clue.source.from):
 				return _reject(state, "Этот документ ещё не поступал")
 			if clue.source.channel == "meeting" and not Meeting.heard(s, content, clue):
@@ -619,6 +622,26 @@ static func _roll(ctx: Dictionary) -> float:
 	return r[0]
 
 
+## Донесение агента: запись на «Тембре». На доску сведения попадут, когда заместитель резидента
+## подчеркнёт ключевую фразу (take_clue). dialog_id — передано на встрече на связи, "" — обычной связью.
+static func _report(ctx: Dictionary, target_id: String, clue_id: String, dialog_id: String) -> void:
+	var s: Dictionary = ctx.s
+	if s.clues.has(clue_id) or s.reports.has(clue_id) or clue_by_id(ctx.content, clue_id).is_empty():
+		return
+	s.reports[clue_id] = {"week": int(s.week), "dialog_id": dialog_id}
+	_emit(ctx, {"type": "agent_report", "target_id": target_id, "clue_id": clue_id})
+
+
+## Донесения на «Тембре», из которых сведения ещё не взяты: свежие сверху.
+static func untaken_reports(s: Dictionary, content: Dictionary) -> Array:
+	var out: Array = []
+	for id in s.get("reports", {}):
+		if not s.clues.has(id):
+			out.append(clue_by_id(content, id))
+	out.sort_custom(func(a, b): return int(s.reports[a.clue_id].week) > int(s.reports[b.clue_id].week))
+	return out
+
+
 static func _give_clue(ctx: Dictionary, clue_id: String) -> void:
 	var s: Dictionary = ctx.s
 	if s.clues.has(clue_id):
@@ -682,10 +705,10 @@ static func _start_morning(ctx: Dictionary) -> void:
 			continue
 		var reports: Array = content.clues.filter(func(c): return c.source.channel == "agent" and c.source.from == t.target_id and int(c.get("act", 1)) <= int(s.act))
 		# Первое ещё не полученное донесение (новые фазы операции добавляют свои).
-		var fresh: Array = reports.filter(func(c): return not s.clues.has(c.clue_id))
+		var fresh: Array = reports.filter(func(c): return not s.clues.has(c.clue_id) and not s.reports.has(c.clue_id))
 		if not fresh.is_empty():
 			ts.reports_delivered += 1
-			_give_clue(ctx, fresh[0].clue_id)
+			_report(ctx, t.target_id, fresh[0].clue_id, "")
 
 
 ## Карточки наблюдений для трёх точек маршрута. На каждой — местная примета и случайный
@@ -861,7 +884,7 @@ static func _finish_handling(ctx: Dictionary, d: Dictionary, outcome: String) ->
 	if ag != null and int(fx.get("lifestyle", 0)) != 0:
 		ag.lifestyle = Util.clamp100(int(ag.lifestyle) + int(fx.lifestyle))
 	for c in fx.get("clue_ids", []):
-		_give_clue(ctx, c)
+		_report(ctx, String(d.get("target_id", "")), c, d.dialog_id)
 	if int(fx.get("polygraph_slots", 0)) > 0 and s.get("polygraph") != null:
 		s.polygraph.slots = int(s.polygraph.slots) + int(fx.polygraph_slots)
 	_check_goal(ctx)

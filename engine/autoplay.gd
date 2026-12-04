@@ -84,7 +84,7 @@ static func _desk(ctx: Dictionary) -> void:
 	for id in Campaign.unread_cables(ctx.s):
 		_do(ctx, {"type": "read_cable", "cable_id": id})
 	for cl in c.clues:
-		if not ctx.s.clues.has(cl.clue_id) and ["document", "meeting"].has(cl.source.channel):
+		if not ctx.s.clues.has(cl.clue_id) and (["document", "meeting"].has(cl.source.channel) or ctx.s.reports.has(cl.clue_id)):
 			_do(ctx, {"type": "take_clue", "clue_id": cl.clue_id})
 	for cab in Cipher.pending_directives(ctx.s, c):
 		_do(ctx, {"type": "verify_cable", "cable_id": cab.cable_id, "decision": "query" if cab.forged and _careful(ctx) else "accept"})

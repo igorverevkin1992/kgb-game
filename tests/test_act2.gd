@@ -130,3 +130,18 @@ func test_success_flag() -> void:
 		if o.op_id == "op_a2_illegal_drop":
 			op = o
 	eq(String(op.get("success_flag", "")), "illegal_supplied")
+
+
+func test_agent_report_needs_underline() -> void:
+	var s := _act2()
+	var raw: Dictionary = H.play(self, s, H.quiet_week(), false).state
+	var fresh := Campaign.untaken_reports(raw, H.content())
+	ok(not fresh.is_empty(), "донесение пришло на «Тембр»")
+	var id: String = fresh[0].clue_id
+	ok(not raw.clues.has(id), "на доске его ещё нет")
+	ok(Meeting.pending_count(raw, H.content()) >= 1, "счётчик магнитофона видит донесение")
+	var r := _do(raw, {"type": "take_clue", "clue_id": id})
+	eq(r.error, "")
+	ok(r.state.clues.has(id), "подчеркнул — сведения на доске")
+	eq(Campaign.untaken_reports(r.state, H.content()).size(), fresh.size() - 1)
+	has_text(_do(raw, {"type": "take_clue", "clue_id": "clue_caldwell_by_jenkins"}).error, "ещё нет на магнитофоне")

@@ -142,6 +142,7 @@ static func _state_spec() -> Dictionary:
 		"arrived": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"radio": Schema.opt({"type": "bool"}, false),
 		"play_seconds": Schema.opt(Schema.i(0, 100000000), 0),
+		"reports": Schema.opt({"type": "dict", "of": Schema.obj({"week": Schema.i(0, 200), "dialog_id": Schema.s()})}, {}),
 		"away": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"evidence": Schema.opt({"type": "dict", "of": Schema.obj({"found": strs, "tried": strs})}, {}),
 		"tasks": Schema.opt({"type": "dict", "of": Schema.obj({"status": Schema.e(["open", "done", "partial", "failed", "withdrawn"]),

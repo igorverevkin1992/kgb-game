@@ -66,7 +66,7 @@ static func pending_count(s: Dictionary, content: Dictionary) -> int:
 	for d in content.dialogs:
 		if is_conversation(d) and not s.get("handled", {}).has(d.dialog_id) and _requires_met(s, d):
 			n += 1
-	return n
+	return n + Campaign.untaken_reports(s, content).size()
 
 
 ## Почему нельзя провести разговор ("" — можно). Условия — без подсказок наперёд.

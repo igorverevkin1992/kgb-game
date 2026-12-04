@@ -253,6 +253,10 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   пусто — «для сведения»; `Paperwork.received` — дата и время во «Входящих» (свежие сверху).
   Правило валидатора `_paperwork`. Таблица — `docs/audit-documents.md` (`python3 tools/audit-documents.py`
   после правки документов). Счётчик «Тембра» — `Meeting.pending_count`.
+- Донесения агентов (сведения `channel: agent`) на доску сами не попадают: `Campaign._report` кладёт
+  их в `state.reports` (clue_id → {week, dialog_id}) — запись на «Тембре» (`DialogView._report_view`,
+  `Game.report_selected`, кнопки `report-<clue_id>`); игрок подчёркивает `chunk` → `take_clue`.
+  `Campaign.untaken_reports` — неразобранные (входят в счётчик `Meeting.pending_count`).
 - Время игры: `state.play_seconds` — копится в `Game._process` (стол открыт, окно в фокусе, без
   перерыва дольше 5 минут), переносится в состояние при каждом сохранении (`_stamp_time`,
   `flush_play_time` — выход, меню, слот); видно в слотах, на вкладке «Сохранения» и в итоге.

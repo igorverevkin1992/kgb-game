@@ -90,6 +90,10 @@ static func _collect(s: Dictionary, events: Array) -> Dictionary:
 			var r := Campaign.dispatch(s, content(), {"type": "take_clue", "clue_id": clue.clue_id})
 			s = r.state
 			events.append_array(r.events)
+	for clue in Campaign.untaken_reports(s, content()):
+		var r := Campaign.dispatch(s, content(), {"type": "take_clue", "clue_id": clue.clue_id})
+		s = r.state
+		events.append_array(r.events)
 	return s
 
 

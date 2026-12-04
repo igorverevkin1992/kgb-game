@@ -35,6 +35,8 @@ static func build() -> Control:
 		mv.position = Vector2.ZERO
 		ms.add_child(mv)
 		root.add_child(ms)
+	elif Game.report_selected != "" and s.get("reports", {}).has(Game.report_selected):
+		root.add_child(_report_view(s, Game.report_selected))
 	elif Game.tape_selected >= 0 and Game.tape_selected < s.tapes.size():
 		root.add_child(_review(s, s.tapes[Game.tape_selected]))
 	else:
@@ -59,12 +61,36 @@ static func _left(s: Dictionary) -> Control:
 		deck.add_child(rec)
 	v.add_child(deck)
 	v.add_child(Style.label(T.t("dialog.tapes").to_upper(), Style.form(true), 16, Style.PAPER))
-	if s.tapes.is_empty():
+	var reports: Dictionary = s.get("reports", {})
+	if s.tapes.is_empty() and reports.is_empty():
 		v.add_child(Style.para(T.t("dialog.noTapes"), LEFT_W, Style.mono(), 13, Color(Style.PAPER, 0.6)))
 	var scroll := ScrollContainer.new()
+	scroll.name = "tapes-scroll"
+	scroll.set_meta("scroll_key", "dialog-tapes")
 	scroll.custom_minimum_size = Vector2(LEFT_W, 300)
 	var list := Style.vbox(6)
 	list.custom_minimum_size.x = LEFT_W - 12
+	# Донесения агентов: неразобранные — сверху и с красной рамкой.
+	var ids: Array = reports.keys()
+	ids.sort_custom(func(a, b):
+		var na: bool = not s.clues.has(a)
+		var nb: bool = not s.clues.has(b)
+		return na if na != nb else int(reports[a].week) > int(reports[b].week))
+	for id in ids:
+		var clue := Campaign.clue_by_id(Game.content, id)
+		if clue.is_empty():
+			continue
+		var fresh: bool = not s.clues.has(id)
+		var on: bool = Game.report_selected == id and s.meeting == null
+		var who := T.loc(Campaign.target_by_id(Game.content, clue.source.from).get("name", {"ru": ""}))
+		var b := Style.button("%s · %s\n%s" % [T.t("calendar.week", {"week": reports[id].week}), T.t("dialog.report.item", {"name": who}),
+			T.t("dialog.report.new") if fresh else T.t("dialog.report.done")],
+			"report-" + id, Style.INK if on else Style.PAPER, Style.PAPER if on else Color(0, 0, 0, 0.25),
+			Style.STAMP_RED if fresh else Color(Style.PAPER, 0.5), 13)
+		b.custom_minimum_size.x = LEFT_W - 12
+		b.disabled = s.meeting != null
+		b.pressed.connect(Game.select_report.bind(id))
+		list.add_child(b)
 	for i in range(s.tapes.size() - 1, -1, -1):
 		var tape: Dictionary = s.tapes[i]
 		var on: bool = Game.tape_selected == i and s.meeting == null
@@ -306,6 +332,58 @@ static func _review(s: Dictionary, tape: Dictionary) -> Control:
 	close.pressed.connect(Game.select_tape.bind(-1))
 	row.add_child(close)
 	v.add_child(row)
+	return v
+
+
+## Донесение агента на «Тембре»: текст записи, ключевую фразу игрок подчёркивает — тогда
+## сведения уходят на доску мотивов.
+static func _report_view(s: Dictionary, clue_id: String) -> Control:
+	var clue := Campaign.clue_by_id(Game.content, clue_id)
+	var info: Dictionary = s.reports[clue_id]
+	var t := Campaign.target_by_id(Game.content, clue.source.from)
+	var v := Style.vbox(12)
+	v.name = "report-view"
+	v.position = Vector2(RIGHT_X, TOP)
+	v.custom_minimum_size = Vector2(RIGHT_W, 0)
+	var how := T.t("dialog.report.atMeeting", {"title": T.loc(Meeting.dialog_by_id(Game.content, info.dialog_id).get("title", {"ru": ""})).trim_prefix("Встреча на связи: ")}) \
+		if String(info.dialog_id) != "" else T.t("dialog.report.byLink")
+	v.add_child(Style.label(T.t("dialog.report.title", {"name": T.loc(t.get("name", {"ru": ""})), "week": info.week}), Style.form(true), 20, Style.PAPER))
+	v.add_child(Style.para(how, RIGHT_W, Style.mono(), 13, Color(Style.PAPER, 0.75)))
+	var taken: bool = s.clues.has(clue_id)
+	var paper := Style.panel(Style.PAPER, 22, Color(Style.INK, 0.4), 1)
+	var text := T.loc(clue.text)
+	var piece: String = String(clue.get("chunk", text)).replace("[", "[lb]")
+	var out := text.replace("[", "[lb]")
+	if taken:
+		out = out.replace(piece, "[u]%s[/u]" % piece)
+	else:
+		out = out.replace(piece, "[url=%s][bgcolor=#e9c46a99]%s[/bgcolor][/url]" % [clue_id, piece])
+	var r := RichTextLabel.new()
+	r.name = "report-text"
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.custom_minimum_size.x = RIGHT_W - 48
+	r.add_theme_font_override("normal_font", Style.mono())
+	r.add_theme_font_size_override("normal_font_size", Style.fs(16))
+	r.add_theme_color_override("default_color", Style.INK)
+	r.meta_underlined = false
+	r.text = out
+	r.meta_clicked.connect(func(meta): Game.take_clue(str(meta)))
+	paper.add_child(r)
+	v.add_child(paper)
+	if taken:
+		var done := Style.para(T.t("dialog.report.taken"), RIGHT_W, Style.mono(), 14, Color("#b9d99a"))
+		done.name = "report-taken"
+		v.add_child(done)
+	else:
+		v.add_child(Style.para(T.t("dialog.report.hint"), RIGHT_W, Style.mono(), 14, Style.PAPER))
+		var take := Style.button(T.t("dialog.report.take"), "report-take", Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
+		take.pressed.connect(Game.take_clue.bind(clue_id))
+		v.add_child(take)
+	var close := Style.button(T.t("dialog.closeTape"), "report-close", Style.PAPER, Color(0, 0, 0, 0.3), Color(Style.PAPER, 0.6), 14)
+	close.pressed.connect(Game.select_report.bind(""))
+	v.add_child(close)
 	return v
 
 

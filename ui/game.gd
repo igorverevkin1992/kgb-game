@@ -99,6 +99,8 @@ var epilogue_page := -1
 var phase_card := 0
 var finance_forms := {}
 var tape_selected := -1
+## Донесение агента, открытое на «Тембре» (clue_id), "" — нет.
+var report_selected := ""
 var tape_cursor := 0
 
 
@@ -783,6 +785,7 @@ func select_archive(entry_id: String) -> void:
 func start_meeting(target_id: String, dialog_id := "") -> void:
 	meeting_trump = ""
 	tape_selected = -1
+	report_selected = ""
 	view = "dialog"
 	var a := {"type": "start_meeting", "target_id": target_id}
 	if dialog_id != "":
@@ -805,6 +808,14 @@ func meeting_reply(tone: String) -> void:
 func select_tape(i: int) -> void:
 	tape_selected = i
 	tape_cursor = 0
+	report_selected = ""
+	changed.emit()
+
+
+func select_report(clue_id: String) -> void:
+	report_selected = clue_id
+	tape_selected = -1
+	sfx("reel")
 	changed.emit()
 
 
@@ -922,6 +933,7 @@ func _clear_ui() -> void:
 	meeting_trump = ""
 	tape_selected = -1
 	tape_cursor = 0
+	report_selected = ""
 	finance_agent = ""
 	finance_forms = {}
 	archive_selected = ""

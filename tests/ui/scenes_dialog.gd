@@ -104,3 +104,20 @@ func scene_abort_and_tape_slip() -> void:
 	eq(Game.tape_cursor, cur - 1, "перемотка назад")
 	await key(KEY_ESCAPE)
 	ok(exists("board-new"), "новая улика в стопке")
+
+
+func scene_agent_report_underline() -> void:
+	var s := H.fresh()
+	s.reports = {"clue_vargas_named_by_calloway": {"week": 1, "dialog_id": ""}}
+	Game.reset_for_test(s)
+	await frames()
+	await key(KEY_5)
+	has_text("report-clue_vargas_named_by_calloway", "не разобрано")
+	await press("report-clue_vargas_named_by_calloway")
+	has_text("report-view", "Подчеркните главное")
+	ok(not Game.state.clues.has("clue_vargas_named_by_calloway"), "до подчёркивания на доске нет")
+	await shot("dialog-report")
+	await press("report-take")
+	ok(Game.state.clues.has("clue_vargas_named_by_calloway"), "подчеркнул — сведения на доске")
+	has_text("report-taken", "Подчёркнуто")
+	has_text("report-clue_vargas_named_by_calloway", "разобрано")

@@ -121,6 +121,7 @@
       "ru": "Варгас: «Кредит «Потомак селлар» у нас на контроле — два платежа пропущены. Управляющий, Кэллоуэй, приходил просить реструктуризацию и полчаса объяснял управляющему банка, как устроена экономика».",
       "en": "Vargas: \"The Potomac Cellar loan is on our watch list, two payments missed. The manager, Calloway, came in asking to restructure and spent half an hour explaining economics to our branch manager.\""
     },
+    "chunk": "два платежа пропущены",
     "reveals": [
       {
         "target_id": "tar_calloway_martin",
