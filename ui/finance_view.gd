@@ -92,6 +92,8 @@ static func _reason(e: Dictionary) -> String:
 			return T.t("finance.reason.allocation")
 		"decision":
 			return T.t("finance.reason.decision", {"name": T.loc(Decisions.by_id(c, ref).get("title", {"ru": ref}))})
+		"resolution":
+			return T.t("finance.reason.resolution", {"name": T.loc(Campaign.cable_by_id(c, ref).get("subject", {"ru": ref}))})
 	return T.t("finance.reason.other")
 
 

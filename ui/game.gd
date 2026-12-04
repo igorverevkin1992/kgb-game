@@ -636,8 +636,16 @@ func set_map_zoom(zoom: String) -> void:
 
 
 func set_map_draft(op_id: String, stops: Array) -> void:
-	var who: String = map_draft.get("operative", Delegation.RESIDENT) if map_draft.get("op_id", "") == op_id else Delegation.RESIDENT
-	map_draft = {"op_id": op_id, "stops": stops, "operative": who}
+	var same: bool = map_draft.get("op_id", "") == op_id
+	var who: String = map_draft.get("operative", Delegation.RESIDENT) if same else Delegation.RESIDENT
+	var time: String = map_draft.get("time", "day") if same else "day"
+	map_draft = {"op_id": op_id, "stops": stops, "operative": who, "time": time}
+	changed.emit()
+
+
+## Время выхода: утро, день или вечер (наружка за выход — по обстановке).
+func set_map_time(time: String) -> void:
+	map_draft["time"] = time
 	changed.emit()
 
 

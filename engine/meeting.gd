@@ -52,6 +52,23 @@ static func conversations(s: Dictionary, content: Dictionary) -> Array:
 	return content.dialogs.filter(func(d): return is_conversation(d) and conversation_error(s, content, d.dialog_id) == "")
 
 
+## Сколько дел ждёт на магнитофоне: кандидаты, к которым можно идти на встречу, встречи на
+## связи и разговоры, повод для которых уже есть (ещё не проведённые; день недели не важен —
+## счётчик на столе виден и в понедельник).
+static func pending_count(s: Dictionary, content: Dictionary) -> int:
+	var n := 0
+	for t in content.targets:
+		if meet_error(s, content, t.target_id) == "":
+			n += 1
+		var nxt := next_handling(s, content, t.target_id)
+		if not nxt.is_empty() and handling_error(s, content, nxt.dialog_id) == "":
+			n += 1
+	for d in content.dialogs:
+		if is_conversation(d) and not s.get("handled", {}).has(d.dialog_id) and _requires_met(s, d):
+			n += 1
+	return n
+
+
 ## Почему нельзя провести разговор ("" — можно). Условия — без подсказок наперёд.
 static func conversation_error(s: Dictionary, content: Dictionary, dialog_id: String) -> String:
 	var d := dialog_by_id(content, dialog_id)

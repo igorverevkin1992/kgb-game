@@ -207,7 +207,7 @@ static func _object(v: String, photo := false) -> Control:
 			cb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.add_child(cb)
 	if v == "dialog" and unlocked:
-		var ready: int = Game.content.targets.filter(func(t): return Meeting.meet_error(Game.state, Game.content, t.target_id) == "").size()
+		var ready: int = Meeting.pending_count(Game.state, Game.content)
 		if ready > 0 or Game.state.meeting != null:
 			var db := Style.panel(Style.STAMP_RED, 6)
 			db.name = "dialog-ready"

@@ -58,7 +58,7 @@ static func effects_text(fx: Dictionary) -> String:
 	var parts: Array = []
 	for r in FX:
 		if int(fx.get(r, 0)) != 0:
-			parts.append("%s %s" % [T.t("risk." + r), _signed(int(fx[r]))])
+			parts.append("%s %s" % [_lower_first(T.t("risk." + r)), _signed(int(fx[r]))])
 	if int(fx.get("centre_trust", 0)) != 0:
 		parts.append(T.t("cipher.fx.trust", {"d": _signed(int(fx.centre_trust))}))
 	if int(fx.get("family", 0)) != 0:
@@ -69,7 +69,14 @@ static func effects_text(fx: Dictionary) -> String:
 		parts.append(T.t("decision.weekly", {"d": _signed(int(fx.weekly_sog_heat))}))
 	if String(fx.get("operative_out", "")) != "":
 		parts.append(T.t("decision.operativeOut", {"name": T.loc(Delegation.operative(Game.content, fx.operative_out).get("name", {"ru": fx.operative_out}))}))
+	if String(fx.get("away_operative", "")) != "" and int(fx.get("away_weeks", 0)) > 0:
+		parts.append(T.t("decision.away", {"name": T.loc(Delegation.operative(Game.content, fx.away_operative).get("name", {"ru": fx.away_operative})).get_slice(" — ", 0), "n": "%d %s" % [int(fx.away_weeks), Fmt.plural(int(fx.away_weeks), "неделю", "недели", "недель")]}))
 	return T.t("decision.effects", {"list": ", ".join(parts) if not parts.is_empty() else T.t("cipher.fx.none")})
+
+
+## «Наружка ФБР» в середине фразы — «наружка ФБР».
+static func _lower_first(text: String) -> String:
+	return text.left(1).to_lower() + text.substr(1)
 
 
 static func _signed(n: int) -> String:

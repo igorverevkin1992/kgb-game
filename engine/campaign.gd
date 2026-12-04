@@ -89,6 +89,10 @@ static func new_campaign(content: Dictionary) -> Dictionary:
 		"evidence": {},
 		"family": int(b.family.start),
 		"replies": {},
+		"resolutions": {},
+		"arrived": {},
+		"radio": false,
+		"away": {},
 		"personal_ops": 0,
 		"package": null,
 		"handled": {},
@@ -157,7 +161,12 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				if not Delegation.available(s, content).any(func(o): return o.operative_id == who):
 					return _reject(state, "Этот оперработник на этой неделе занят или выведен из работы")
 			var stops: Array = route.map(func(id): return MapGeo.site(content, id))
-			s.routes[op.op_id] = {"stops": route.duplicate(), "observations": _build_observations(ctx, op, stops), "operative": who}
+			var time: String = action.get("time", "day")
+			if not Paperwork.TIMES.has(time):
+				return _reject(state, "Время выхода — утро, день или вечер")
+			var obs := _build_observations(ctx, op, stops)
+			s.routes[op.op_id] = {"stops": route.duplicate(), "observations": obs, "operative": who, "time": time,
+				"cleared": _radio_cleared(ctx, op, obs)}
 			s.planned_ops.append(op.op_id)
 			_emit(ctx, {"type": "op_planned", "op_id": op.op_id})
 
@@ -182,7 +191,7 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				decision = "continue"
 				var op_d := op_by_id(content, action.op_id)
 				if tail_present(s, op_d, content):
-					var p := Delegation.notice_chance(content, who, s.routes[action.op_id].stops)
+					var p := Delegation.notice_chance(content, who, s.routes[action.op_id].stops, s)
 					var noticed := _roll(ctx) < p
 					_emit(ctx, {"type": "operative_report", "op_id": action.op_id, "operative": who, "noticed": noticed})
 					if noticed:
@@ -353,6 +362,18 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 			_emit(ctx, {"type": "letter_replied", "cable_id": lid, "option_id": lo.option_id})
 			_add_family(ctx, int(lo.family), "reply")
 			_add_trust(ctx, int(lo.centre_trust), "letter")
+
+		"resolve_document":
+			var rid: String = action.get("cable_id", "")
+			var rerr := Paperwork.resolve_error(s, content, rid, action.get("option_id", ""))
+			if rerr != "":
+				return _reject(state, rerr)
+			var ro := Paperwork.option(cable_by_id(content, rid), action.option_id)
+			if not s.has("resolutions"):
+				s.resolutions = {}
+			s.resolutions[rid] = ro.option_id
+			_emit(ctx, {"type": "document_resolved", "cable_id": rid, "option_id": ro.option_id})
+			_apply_effects(ctx, ro.effects, "resolution", rid)
 
 		"inspect_detail":
 			var iid: String = action.get("item_id", "")
@@ -640,6 +661,11 @@ static func _start_morning(ctx: Dictionary) -> void:
 		if cable.act <= s.act and cable.week <= s.week and not s.delivered_cables.has(cable.cable_id) \
 				and cable.get("requires_flags", []).all(func(f): return s.flags.has(f)):
 			s.delivered_cables.append(cable.cable_id)
+			if not s.has("arrived"):
+				s.arrived = {}
+			s.arrived[cable.cable_id] = int(s.week)
+			if String(cable.get("radio", "")) != "":
+				s.radio = cable.radio == "on"
 			_emit(ctx, {"type": "cable_delivered", "cable_id": cable.cable_id})
 			# Улики из документов игрок снимает сам (подсвеченные фрагменты, take_clue).
 	_deliver_payments(ctx)
@@ -698,12 +724,30 @@ static func _build_observations(ctx: Dictionary, op: Dictionary, stops: Array) -
 	return out
 
 
+## Радиоконтроль: пока пост слышит наружку, по одной ложной примете на маршруте помечено
+## «не наружка» (первая точка, где такая есть). Примета хвоста не помечается никогда.
+static func _radio_cleared(ctx: Dictionary, op: Dictionary, obs: Array) -> Array:
+	if not Paperwork.radio_on(ctx.s):
+		return []
+	var noise: Array = ctx.content.cues.filter(func(c): return c.kind == "noise").map(func(c): return c.tag)
+	for cards in obs:
+		for tag in cards:
+			if noise.has(tag):
+				return [tag]
+	return []
+
+
 static func _resolve_op(ctx: Dictionary, op: Dictionary, decision: String) -> void:
 	var s: Dictionary = ctx.s
 	var content: Dictionary = ctx.content
 	var b: Dictionary = content.balance.sog_heat
 	var tail := tail_present(s, op, content)
 	var route_stops: Array = []
+	var route_ids: Array = s.routes.get(op.op_id, {}).get("stops", [])
+	var time: String = s.routes.get(op.op_id, {}).get("time", "day")
+	# Время выхода и обстановка из документов (сводки радиоконтроля, рапорты): видны на карте.
+	for part in Paperwork.exit_heat(s, content, op, route_ids, time).parts:
+		_add_risk(ctx, "sog_heat", int(part.delta), "situation")
 	if s.routes.has(op.op_id):
 		for id in s.routes[op.op_id].stops:
 			var st = MapGeo.site(content, id)
@@ -928,24 +972,33 @@ static func _lose(ctx: Dictionary, target_id: String) -> void:
 ## Решение резидента: последствия сразу и (для оперативных игр) каждую ночь.
 static func _decide(ctx: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	var s: Dictionary = ctx.s
-	var fx: Dictionary = o.effects
 	s.decisions[d.decision_id] = o.option_id
 	_emit(ctx, {"type": "decision_made", "decision_id": d.decision_id, "option_id": o.option_id})
+	_apply_effects(ctx, o.effects, "decision", d.decision_id)
+
+
+## Последствия решения или резолюции (поля fx_dec).
+static func _apply_effects(ctx: Dictionary, fx: Dictionary, reason: String, source_id: String) -> void:
+	var s: Dictionary = ctx.s
 	for r in RISKS:
-		_add_risk(ctx, r, int(fx.get(r, 0)), "decision")
-	_add_trust(ctx, int(fx.centre_trust), "decision")
-	_change_fund(ctx, int(fx.fund_usd), "decision", d.decision_id)
-	if fx.flag_set != "":
+		_add_risk(ctx, r, int(fx.get(r, 0)), reason)
+	_add_trust(ctx, int(fx.get("centre_trust", 0)), reason)
+	_change_fund(ctx, int(fx.get("fund_usd", 0)), reason, source_id)
+	if String(fx.get("flag_set", "")) != "":
 		_set_flag(ctx, fx.flag_set)
-	if fx.operative_out != "":
+	if String(fx.get("operative_out", "")) != "":
 		_set_flag(ctx, "out_" + fx.operative_out)
-	_add_family(ctx, int(fx.get("family", 0)), "decision")
+	if String(fx.get("away_operative", "")) != "" and int(fx.get("away_weeks", 0)) > 0:
+		if not s.has("away"):
+			s.away = {}
+		s.away[fx.away_operative] = int(s.week) + int(fx.away_weeks)
+	_add_family(ctx, int(fx.get("family", 0)), reason)
 	var lt: String = fx.get("loyalty_target", "")
 	if lt != "" and int(fx.get("loyalty", 0)) != 0 and s.agents.has(lt):
 		var ag: Dictionary = s.agents[lt]
 		var from: int = ag.loyalty
 		ag.loyalty = Util.clamp100(from + int(fx.loyalty))
-		_emit(ctx, {"type": "loyalty_changed", "target_id": lt, "from": from, "to": ag.loyalty, "reason": "decision"})
+		_emit(ctx, {"type": "loyalty_changed", "target_id": lt, "from": from, "to": ag.loyalty, "reason": reason})
 	_check_goal(ctx)  # задача фазы может ждать флага решения (например, «сеть сдана»)
 
 
@@ -1016,6 +1069,7 @@ static func _end_week(ctx: Dictionary, report: String, request := "") -> void:
 	if not s.has("replies"):
 		s.replies = {}
 	_family_night(ctx)
+	_resolution_night(ctx)
 	if s.flags.has(ArrestWindow.ANLACE_FLAG):
 		_add_risk(ctx, "sog_heat", int(b.list.anlace_weekly_sog), "anlace")
 	var act := current_act_def(s, content)
@@ -1115,6 +1169,19 @@ static func _family_night(ctx: Dictionary) -> void:
 			s.replies[cab.cable_id] = "none"
 			_emit(ctx, {"type": "letter_unanswered", "cable_id": cab.cable_id})
 			_add_family(ctx, int(Family.cfg(ctx.content).no_reply), "no_reply")
+
+
+## Резолюция со сроком не наложена до воскресенья недели срока — последствия молчания.
+static func _resolution_night(ctx: Dictionary) -> void:
+	var s: Dictionary = ctx.s
+	for cab in Paperwork.waiting(s, ctx.content):
+		var due := Paperwork.due_week(s, cab)
+		if due > 0 and int(s.week) >= due:
+			s.resolutions[cab.cable_id] = Paperwork.SILENCE
+			_emit(ctx, {"type": "document_unanswered", "cable_id": cab.cable_id})
+			var sil = cab.resolution.get("silence")
+			if sil != null:
+				_apply_effects(ctx, sil.effects, "resolution", cab.cable_id)
 
 
 ## Осмотр детали вещдока: верная — сведения на доску и флаг линии, неверная — пометка.

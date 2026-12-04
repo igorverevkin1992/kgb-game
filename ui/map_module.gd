@@ -54,6 +54,7 @@ static func build() -> Control:
 	elif s.phase == "day":
 		_plan_panel(panel)
 	elif s.phase == "evening":
+		panel.add_child(_situation_block())
 		panel.add_child(_h3(T.t("sdr.evening.title")))
 		if s.planned_ops.is_empty():
 			panel.add_child(_note(T.t("sdr.evening.none")))
@@ -103,6 +104,7 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 	var draft: Dictionary = Game.map_draft
 	var ops := Campaign.available_ops(s, Game.content)
 	var limit: bool = s.planned_ops.size() >= int(Game.content.balance.ops.per_week)
+	panel.add_child(_situation_block())
 	panel.add_child(_h3(T.t("sdr.plan.title")))
 	if ops.is_empty():
 		panel.add_child(_note(T.t("map.noOps")))
@@ -139,6 +141,7 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 				wv.add_child(Style.para("• " + _issue_text(w), PANEL_W - 24, Style.mono(), 13, Style.PAPER))
 			warn.add_child(wv)
 			builder.add_child(warn)
+		builder.add_child(_time_picker(draft))
 		builder.add_child(_executor(draft))
 		var actions := Style.hbox(8)
 		var confirm := Style.button(T.t("sdr.plan.confirm"), "confirm-route", Style.PAPER, Color(0, 0, 0, 0.25), Style.PAPER, 13)
@@ -147,8 +150,9 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 			var stops: Array = Game.map_draft.stops.duplicate()
 			var op_id: String = Game.map_draft.op_id
 			var who: String = Game.map_draft.get("operative", Delegation.RESIDENT)
+			var time: String = Game.map_draft.get("time", "day")
 			Game.map_draft = {"op_id": "", "stops": []}
-			Game.dispatch({"type": "plan_op", "op_id": op_id, "route": stops, "operative": who}))
+			Game.dispatch({"type": "plan_op", "op_id": op_id, "route": stops, "operative": who, "time": time}))
 		actions.add_child(confirm)
 		var reset := Style.button(T.t("sdr.plan.reset"), "reset-route")
 		reset.pressed.connect(Game.set_map_draft.bind(draft.op_id, []))
@@ -200,10 +204,15 @@ static func _planned(panel: VBoxContainer, cancellable: bool, departable: bool) 
 		var stops: Array = s.routes.get(id, {}).get("stops", []).map(func(x): return _site_name(x).get_slice(",", 0))
 		box.add_child(Style.label(T.loc(op.title), Style.mono(), 14, Style.PAPER_LIGHT))
 		box.add_child(Style.para(" — ".join(stops), PANEL_W, Style.form(), 14, Color(Style.PAPER, 0.75)))
+		var ptime: String = s.routes.get(id, {}).get("time", "day")
+		var heat := Paperwork.exit_heat(s, Game.content, op, s.routes.get(id, {}).get("stops", []), ptime)
+		var tl := Style.para(T.t("sdr.time.planned", {"time": T.t("sdr.time." + ptime), "heat": _signed(int(heat.total))}), PANEL_W, Style.mono(), 13, Color("#e9d8a6"))
+		tl.name = "planned-time-" + id
+		box.add_child(tl)
 		var who: String = s.routes.get(id, {}).get("operative", Delegation.RESIDENT)
 		if who != Delegation.RESIDENT:
 			box.add_child(Style.para(T.t("sdr.executor.assigned", {"name": T.loc(Delegation.operative(Game.content, who).name),
-				"p": int(round(Delegation.notice_chance(Game.content, who, s.routes[id].stops) * 100))}), PANEL_W, Style.mono(), 13, Color("#e9d8a6")))
+				"p": int(round(Delegation.notice_chance(Game.content, who, s.routes[id].stops, s) * 100))}), PANEL_W, Style.mono(), 13, Color("#e9d8a6")))
 		if op.get("drop") != null:
 			box.add_child(Style.para(T.t("sdr.drop", {"code": op.drop.codename, "signal": T.loc(op.drop.signal), "container": T.loc(op.drop.container)}), PANEL_W, Style.mono(), 12, Color(Style.PAPER, 0.7)))
 		if cancellable:
@@ -255,7 +264,7 @@ static func _executor(draft: Dictionary) -> Control:
 	var opts: Array = [[Delegation.RESIDENT, T.t("sdr.executor.self")]]
 	if Delegation.unlocked(s, c):
 		for o in Delegation.available(s, c):
-			var p := int(round(Delegation.notice_chance(c, o.operative_id, draft.stops) * 100))
+			var p := int(round(Delegation.notice_chance(c, o.operative_id, draft.stops, Game.state) * 100))
 			opts.append([o.operative_id, T.t("sdr.executor.other", {"name": T.loc(o.name), "p": p})])
 	for o in opts:
 		var on: bool = who == o[0]
@@ -326,7 +335,8 @@ static func _run_panel(panel: VBoxContainer, run: Dictionary) -> void:
 			for tag in route.observations[i]:
 				var key := "%d:%s" % [i + 1, tag]
 				var marked: bool = run.marks.has(key)
-				var b := Style.button(_cue_text(tag, i), "note-%d-%s" % [i + 1, tag], Style.INK,
+				var cleared: bool = route.get("cleared", []).has(tag)
+				var b := Style.button(_cue_text(tag, i) + ("\n" + T.t("sdr.radio.cleared") if cleared else ""), "note-%d-%s" % [i + 1, tag], Color(Style.INK, 0.55) if cleared else Style.INK,
 					Color(Style.THREAD_RED, 0.08) if marked else Color(0, 0, 0, 0), Style.THREAD_RED if marked else Color(0, 0, 0, 0), 12)
 				(b.get_theme_stylebox("normal") as StyleBoxFlat).set_border_width_all(2)
 				(b.get_theme_stylebox("normal") as StyleBoxFlat).set_corner_radius_all(14)
@@ -379,7 +389,14 @@ static func _run_panel(panel: VBoxContainer, run: Dictionary) -> void:
 			var card := Style.panel(Style.PAPER_LIGHT, 7)
 			card.name = "card-" + tag
 			card.set_meta("cue", tag)
-			card.add_child(Style.label(_cue_text(tag, i), Style.form(), 14, Style.INK))
+			if route.get("cleared", []).has(tag):
+				card.name = "card-cleared-" + tag
+				var cv := Style.vbox(0)
+				cv.add_child(Style.label(_cue_text(tag, i), Style.form(), 14, Color(Style.INK, 0.55)))
+				cv.add_child(Style.label(T.t("sdr.radio.cleared"), Style.form(), 11, Color("#2f6b2a")))
+				card.add_child(cv)
+			else:
+				card.add_child(Style.label(_cue_text(tag, i), Style.form(), 14, Style.INK))
 			cards.add_child(card)
 		v.add_child(cards)
 		stop.add_child(v)
@@ -404,3 +421,70 @@ static func _run_panel(panel: VBoxContainer, run: Dictionary) -> void:
 	actions.add_child(ab)
 	box.add_child(actions)
 	panel.add_child(box)
+
+
+static func _signed(n: int) -> String:
+	return ("+%d" % n) if n > 0 else str(n)
+
+
+## «Обстановка»: что из документов недели меняет наружку за выход (с источником и сроком)
+## и работает ли радиоконтроль.
+static func _situation_block() -> Control:
+	var s: Dictionary = Game.state
+	var c: Dictionary = Game.content
+	var box := Style.panel(Color(0, 0, 0, 0.35), 10, Color(Style.PAPER, 0.3), 1)
+	box.name = "situation"
+	var v := Style.vbox(5)
+	v.add_child(Style.label(T.t("sdr.situation.title").to_upper(), Style.form(true), 15, Style.PAPER_LIGHT))
+	var times: Dictionary = c.balance.sdr.get("times", {})
+	var base: Array = []
+	for t in Paperwork.TIMES:
+		base.append("%s %s" % [T.t("sdr.time." + t), _signed(int(times.get(t, 0)))])
+	v.add_child(Style.para(T.t("sdr.situation.base", {"list": ", ".join(base)}), PANEL_W - 20, Style.mono(), 12, Color(Style.PAPER, 0.85)))
+	var act := Paperwork.active_situations(s, c)
+	if act.is_empty():
+		v.add_child(Style.para(T.t("sdr.situation.none"), PANEL_W - 20, Style.mono(), 12, Color(Style.PAPER, 0.85)))
+	for a in act:
+		var sit: Dictionary = a.situation
+		var where: Array = []
+		for d in sit.get("districts", []):
+			where.append(T.loc(c.map.districts[d]))
+		var scope := ", ".join(where) if not where.is_empty() else T.t("sdr.situation.everywhere")
+		if String(sit.get("time", "")) != "":
+			scope += ", " + T.t("sdr.time." + sit.time)
+		var line := Style.para(T.t("sdr.situation.line", {"note": T.loc(sit.note), "heat": _signed(int(sit.sog_heat)), "scope": scope,
+			"until": a.until, "source": T.loc(a.cable.subject)}), PANEL_W - 20, Style.mono(), 12,
+			Color("#f2b994") if int(sit.sog_heat) > 0 else Color("#b9d99a"))
+		line.name = "situation-" + a.cable.cable_id
+		v.add_child(line)
+	var radio := Style.para(T.t("sdr.radio.on" if Paperwork.radio_on(s) else "sdr.radio.off"), PANEL_W - 20, Style.mono(), 12, Color(Style.PAPER, 0.85))
+	radio.name = "radio-status"
+	v.add_child(radio)
+	box.add_child(v)
+	return box
+
+
+## Время выхода: три кнопки с наружкой за выход по этому маршруту (база + обстановка).
+static func _time_picker(draft: Dictionary) -> Control:
+	var s: Dictionary = Game.state
+	var op := Campaign.op_by_id(Game.content, draft.op_id)
+	var cur: String = draft.get("time", "day")
+	var box := Style.vbox(6)
+	box.name = "time-picker"
+	box.add_child(Style.label(T.t("sdr.time.title").to_upper(), Style.form(true), 14, Color(Style.PAPER, 0.8)))
+	var row := Style.hbox(6)
+	for t in Paperwork.TIMES:
+		var heat := Paperwork.exit_heat(s, Game.content, op, draft.stops, t)
+		var on: bool = t == cur
+		var b := Style.button("%s\n%s" % [T.t("sdr.time." + t).capitalize(), T.t("sdr.time.heat", {"n": _signed(int(heat.total))})], "time-" + t,
+			Style.INK if on else Style.PAPER, Style.PAPER if on else Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.5), 12)
+		b.custom_minimum_size.x = (PANEL_W - 12) / 3
+		b.pressed.connect(Game.set_map_time.bind(t))
+		row.add_child(b)
+	box.add_child(row)
+	var parts: Array = Paperwork.exit_heat(s, Game.content, op, draft.stops, cur).parts
+	for p in parts:
+		box.add_child(Style.para("• %s: %s" % [p.label, _signed(int(p.delta))], PANEL_W, Style.mono(), 12, Color(Style.PAPER, 0.8)))
+	if parts.is_empty():
+		box.add_child(_note(T.t("sdr.time.neutral")))
+	return box

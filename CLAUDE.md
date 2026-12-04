@@ -243,6 +243,16 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   (`any_act`), в финале — флаг `family_close` / `family_kept` / `family_lost` (листы
   `arc_fate_home*`, строки итога, условие «Чистого триумфа»). Поле `family` есть и у эффектов
   решений и разговоров. UI — блок ответа под письмом (`DocumentView.reply_block`).
+- Документы с механикой (аудит, декабрь 2026): `engine/paperwork.gd` — обстановка `situation`
+  (наружка по районам и времени, с недели прихода `state.arrived`), время выхода `plan_op.time`
+  (`balance.sdr.times`, `Paperwork.exit_heat` — предпросмотр, риск `situation` в `_resolve_op`),
+  радиоконтроль `radio` (`state.radio`, примета `cleared` на маршруте), резолюции `resolution`
+  (действие `resolve_document`, `state.resolutions`, срок — `_resolution_night`; эффекты — общий
+  `Campaign._apply_effects`, `away_operative`/`away_weeks` → `state.away`), ссылки `decision_id`,
+  `dialog_id`; `Paperwork.purpose` — блок «Что следует из документа» (`DocumentView.consequences`),
+  пусто — «для сведения»; `Paperwork.received` — дата и время во «Входящих» (свежие сверху).
+  Правило валидатора `_paperwork`. Таблица — `docs/audit-documents.md` (`python3 tools/audit-documents.py`
+  после правки документов). Счётчик «Тембра» — `Meeting.pending_count`.
 - Режим правки текстов (для автора во время плейтеста): настройка `author`, Ctrl+щелчок —
   `ui/author_mode.gd` (пометка источника `_src` = «<id>|<путь поля>» или `i18n:<ключ>`,
   `T.track`/`T.seen` — что откуда показано, правки и заметки в `user://author/edits.json`,

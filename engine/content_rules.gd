@@ -33,6 +33,7 @@ static func check(content: Dictionary, file_of: Dictionary, opts := {}) -> Array
 	_archive(ctx)
 	_tasks(ctx)
 	_evidence(ctx)
+	_paperwork(ctx)
 	_act2(ctx)
 	_act3(ctx)
 	_act4(ctx)
@@ -606,6 +607,49 @@ static func _collect_ru(v: Variant, id: String, where: String, out: Array) -> vo
 
 ## 16. Архив: записи открываются по событиям, которые движок испускает.
 ## Вещдоки: у каждого предмета есть верная деталь, сведения существуют, неделя внутри фазы.
+## Документы с механикой: ссылки резолюций, обстановки и решений корректны.
+static func _paperwork(ctx: Dictionary) -> void:
+	var c: Dictionary = ctx.content
+	var ops := {}
+	for o in c.get("operatives", []):
+		ops[o.operative_id] = true
+	var decs := {}
+	for d in c.get("decisions", []):
+		decs[d.decision_id] = true
+	var cables := {}
+	for cb in c.cables:
+		cables[cb.cable_id] = true
+	var dlgs := {}
+	for d in c.get("dialogs", []):
+		dlgs[d.dialog_id] = true
+	for cb in c.cables:
+		var id: String = cb.cable_id
+		var dl: String = cb.get("dialog_id", "")
+		if dl != "" and not dlgs.has(dl):
+			_push(ctx, "error", "paperwork", "Документ ссылается на несуществующий разговор «%s»" % dl, "%s.dialog_id" % id, id)
+		var did: String = cb.get("decision_id", "")
+		if did != "" and not decs.has(did):
+			_push(ctx, "error", "paperwork", "Документ ссылается на несуществующее решение «%s»" % did, "%s.decision_id" % id, id)
+		if cb.get("resolution") != null:
+			if cb.kind == "directive" or cb.get("reply") != null:
+				_push(ctx, "error", "paperwork", "Резолюция не нужна директиве и письму с ответом", "%s.resolution" % id, id)
+			var fxs: Array = cb.resolution.options.map(func(o): return o.effects)
+			if cb.resolution.get("silence") != null:
+				fxs.append(cb.resolution.silence.effects)
+			for fx in fxs:
+				var who: String = fx.get("away_operative", "")
+				if who != "" and not ops.has(who):
+					_push(ctx, "error", "paperwork", "В резолюции — неизвестный оперработник «%s»" % who, "%s.resolution" % id, id)
+			if int(cb.resolution.get("due_weeks", 0)) > 0 and cb.resolution.get("silence") == null:
+				_push(ctx, "warning", "paperwork", "У резолюции есть срок, но не сказано, что будет, если промолчать (silence)", "%s.resolution" % id, id)
+		if cb.get("situation") != null and int(cb.situation.sog_heat) == 0:
+			_push(ctx, "warning", "paperwork", "Обстановка документа не меняет наружку (sog_heat 0)", "%s.situation" % id, id)
+	for t in c.get("tasks", []):
+		for cid in t.get("needs_cables", []):
+			if not cables.has(cid):
+				_push(ctx, "error", "tasks", "Задание ссылается на несуществующий документ «%s»" % cid, "%s.needs_cables" % t.task_id, t.task_id)
+
+
 static func _evidence(ctx: Dictionary) -> void:
 	var c: Dictionary = ctx.content
 	var clues := {}

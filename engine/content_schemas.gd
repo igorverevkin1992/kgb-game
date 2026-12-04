@@ -82,6 +82,21 @@ static func _build() -> void:
 		"chunk": Schema.opt(Schema.s()),
 	})
 
+	# Решение резидента: документ с вариантами, видимыми последствиями и условием появления.
+	var fx_dec := Schema.obj({
+		"sog_heat": Schema.opt(delta, 0), "mole_hunt": Schema.opt(delta, 0), "treasury": Schema.opt(delta, 0),
+		"moscow_pressure": Schema.opt(delta, 0), "centre_trust": Schema.opt(delta, 0), "fund_usd": Schema.opt(Schema.i(-1000000, 1000000), 0),
+		"flag_set": Schema.opt(Schema.s(), ""), "operative_out": Schema.opt(Schema.s(), ""),
+		# Каждую ночь до конца кампании (оперативная игра с дезинформацией).
+		"weekly_sog_heat": Schema.opt(delta, 0),
+		# Лояльность агента (loyalty_target) после решения.
+		"loyalty": Schema.opt(delta, 0), "loyalty_target": Schema.opt(Schema.s(), ""),
+		# Отношения с семьёй (письма домой).
+		"family": Schema.opt(delta, 0),
+		# Оперработник уходит в отпуск на away_weeks недель (поручить ему выход нельзя).
+		"away_operative": Schema.opt(Schema.s(), ""), "away_weeks": Schema.opt(Schema.i(0, 8), 0),
+	})
+	var district := Schema.e(["dc_northwest", "georgetown", "mclean", "arlington", "vienna", "bethesda", "alexandria", "leesburg"])
 	_cache["cable"] = Schema.obj({
 		"cable_id": Schema.id("cable"),
 		"act": act,
@@ -105,6 +120,34 @@ static func _build() -> void:
 				"centre_trust": Schema.opt(delta, 0),
 			}), 2),
 		})),
+		# Обстановка: документ на weeks недель меняет наружку за выход в районах districts (пусто —
+		# везде) и во время выхода time ("" — в любое). Видно на оперативной карте со ссылкой на документ.
+		"situation": Schema.opt(Schema.obj({
+			"weeks": Schema.i(1, 12),
+			"districts": Schema.opt(Schema.arr(district), []),
+			"time": Schema.opt(Schema.e(["", "morning", "day", "evening"]), ""),
+			"sog_heat": delta,
+			"note": text,
+		})),
+		# Радиоконтроль: on — на проверочном маршруте пост радиоконтроля отсеивает по одной ложной
+		# примете; off — противник ушёл с прежних частот, подсказок больше нет.
+		"radio": Schema.opt(Schema.e(["", "on", "off"]), ""),
+		# Резолюция заместителя резидента: рапорт просит указаний — варианты с видимыми последствиями.
+		# due_weeks > 0 — срок (до воскресенья недели «неделя документа + due_weeks»), silence — если промолчал.
+		"resolution": Schema.opt(Schema.obj({
+			"due_weeks": Schema.opt(Schema.i(0, 8), 0),
+			"options": Schema.arr(Schema.obj({
+				"option_id": Schema.s("^[a-z0-9_]+$"),
+				"label": text,
+				"outcome": text,
+				"effects": fx_dec,
+			}), 2),
+			"silence": Schema.opt(Schema.obj({"outcome": text, "effects": fx_dec})),
+		})),
+		# Решение резидента, которое отвечает на этот документ (ссылка из документа во «Входящих»).
+		"decision_id": Schema.opt(Schema.s(), ""),
+		# Разговор на магнитофоне, в котором решается вопрос документа.
+		"dialog_id": Schema.opt(Schema.s(), ""),
 	})
 
 	# Вербовочная беседа (магнитофон «Тембр-2М»): реплики по тонам и козыри из досье.
@@ -212,18 +255,6 @@ static func _build() -> void:
 		"notice_chance": Schema.n(0, 1),
 	})
 
-	# Решение резидента: документ с вариантами, видимыми последствиями и условием появления.
-	var fx_dec := Schema.obj({
-		"sog_heat": Schema.opt(delta, 0), "mole_hunt": Schema.opt(delta, 0), "treasury": Schema.opt(delta, 0),
-		"moscow_pressure": Schema.opt(delta, 0), "centre_trust": Schema.opt(delta, 0), "fund_usd": Schema.opt(Schema.i(-1000000, 1000000), 0),
-		"flag_set": Schema.opt(Schema.s(), ""), "operative_out": Schema.opt(Schema.s(), ""),
-		# Каждую ночь до конца кампании (оперативная игра с дезинформацией).
-		"weekly_sog_heat": Schema.opt(delta, 0),
-		# Лояльность агента (loyalty_target) после решения.
-		"loyalty": Schema.opt(delta, 0), "loyalty_target": Schema.opt(Schema.s(), ""),
-		# Отношения с семьёй (письма домой).
-		"family": Schema.opt(delta, 0),
-	})
 	_cache["decision"] = Schema.obj({
 		"decision_id": Schema.s("^dec_[a-z0-9_]+$", "id решения: dec_ и латиница"),
 		"act": act,
@@ -519,7 +550,9 @@ static func _build() -> void:
 			"seed": Schema.opt(Schema.i(0), 1985),
 		}),
 		"ops": Schema.obj({"per_week": Schema.i(1, 5)}),
-		"sdr": Schema.obj({"embassy_site": Schema.s(), "zone_radius_miles": Schema.n(0.1), "min_districts_for_double_sighting": Schema.i(1, 3)}),
+		"sdr": Schema.obj({"embassy_site": Schema.s(), "zone_radius_miles": Schema.n(0.1), "min_districts_for_double_sighting": Schema.i(1, 3),
+			# Время выхода: наружка за выход утром, днём и вечером (пятница — до обстановки из документов).
+			"times": Schema.opt(Schema.obj({"morning": delta, "day": delta, "evening": delta}), {"morning": 0, "day": 0, "evening": 2})}),
 		"sog_heat": Schema.obj({
 			"missed_tail_default": delta, "outside_25_mile_zone": delta, "site_reuse_per_use": delta,
 			"quiet_week": delta, "failed_recruitment": delta,
@@ -538,7 +571,9 @@ static func _build() -> void:
 		"meeting": Schema.obj({"anxiety_cooldown": Schema.i(0, 100), "coercion_threshold": Schema.i(1, 20),
 			# Личная встреча на связи заметна для наружки ФБР (при любом исходе).
 			"handling_sog_heat": Schema.opt(Schema.i(0, 50), 2)}),
-		"delegation": Schema.obj({"unlock_after_personal_ops": Schema.i(0, 20), "few_districts_penalty": Schema.n(0, 1)}),
+		"delegation": Schema.obj({"unlock_after_personal_ops": Schema.i(0, 20), "few_districts_penalty": Schema.n(0, 1),
+			# Уставший оперработник (флаг tired_<id>) замечает наружку хуже.
+			"tired_penalty": Schema.opt(Schema.n(0, 1), 0.15)}),
 		"finance": Schema.obj({
 			"ctr_threshold_usd": Schema.i(1), "ctr_treasury": delta, "structuring_treasury": delta,
 			"mlca_date": Schema.s("^\\d{4}-\\d{2}-\\d{2}$", "дата в формате ГГГГ-ММ-ДД"),

@@ -71,7 +71,7 @@ func scene_decision_in_inbox() -> void:
 	await click("desk-object-inbox")
 	ok(exists("decision-item-dec_a2_colleague"), "решение в почте")
 	await press("decision-item-dec_a2_colleague")
-	has_text("decision", "Наружка ФБР +12")
+	has_text("decision", "наружка ФБР +12")
 	await shot("decision")
 	await press("decide-dec_a2_colleague-protect")
 	eq(node("decision").get_meta("chosen"), "protect")

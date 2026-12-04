@@ -203,6 +203,105 @@
     "requires_recruited": "tar_calloway_martin"
   },
   {
+    "task_id": "task_a2_radio",
+    "act": 2,
+    "week": 7,
+    "due_weeks": 2,
+    "title": {
+      "ru": "Наружка в эфире: итоги осени"
+    },
+    "text": {
+      "ru": "Центр запрашивает сводку о работе наружного наблюдения ФБР по данным радиоконтроля за осень. Ответить по пунктам."
+    },
+    "needs_cables": [
+      "cable_a1_w5_radio",
+      "cable_a1_w6_radio_winter"
+    ],
+    "questions": [
+      {
+        "q_id": "calls",
+        "prompt": {
+          "ru": "Позывные бригад наружки в ноябре"
+        },
+        "options": [
+          {
+            "id": "digits",
+            "label": {
+              "ru": "Цифры"
+            }
+          },
+          {
+            "id": "clubs",
+            "label": {
+              "ru": "Названия бейсбольных клубов"
+            },
+            "correct": true
+          },
+          {
+            "id": "rivers",
+            "label": {
+              "ru": "Названия рек"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "peak",
+        "prompt": {
+          "ru": "Когда активность наружки максимальна"
+        },
+        "options": [
+          {
+            "id": "monday",
+            "label": {
+              "ru": "Утром в понедельник"
+            }
+          },
+          {
+            "id": "friday",
+            "label": {
+              "ru": "Вечером в пятницу"
+            },
+            "correct": true
+          },
+          {
+            "id": "sunday",
+            "label": {
+              "ru": "В ночь на воскресенье"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "advice",
+        "prompt": {
+          "ru": "Рекомендация на ближайший месяц"
+        },
+        "options": [
+          {
+            "id": "mornings",
+            "label": {
+              "ru": "Переносить выходы на будние утра"
+            },
+            "correct": true
+          },
+          {
+            "id": "crowd",
+            "label": {
+              "ru": "Выходить вечером в пятницу, в толпе"
+            }
+          },
+          {
+            "id": "stop",
+            "label": {
+              "ru": "Прекратить выходы в город"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "task_id": "task_a2_technique",
     "act": 2,
     "week": 9,
@@ -407,6 +506,204 @@
     "requires_recruited": "tar_jenkins_clara"
   },
   {
+    "task_id": "task_a2_shift",
+    "act": 2,
+    "week": 13,
+    "due_weeks": 2,
+    "title": {
+      "ru": "Новый порядок связи наружки"
+    },
+    "text": {
+      "ru": "Центр просит доложить, как изменилась работа наружки ФБР и как резидентура учитывает это при выходах в город."
+    },
+    "needs_cables": [
+      "cable_a2_w12_radio_fbi",
+      "cable_a2_w13_radio"
+    ],
+    "questions": [
+      {
+        "q_id": "shift",
+        "prompt": {
+          "ru": "Время пересменки бригад у Маунт-Алто"
+        },
+        "options": [
+          {
+            "id": "nine",
+            "label": {
+              "ru": "Около девяти утра"
+            }
+          },
+          {
+            "id": "five",
+            "label": {
+              "ru": "Около семнадцати часов в будни"
+            },
+            "correct": true
+          },
+          {
+            "id": "ten",
+            "label": {
+              "ru": "Около двадцати двух часов"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "air",
+        "prompt": {
+          "ru": "Что изменилось в эфире наружки"
+        },
+        "options": [
+          {
+            "id": "quiet",
+            "label": {
+              "ru": "Новые частоты, в эфир выходят реже, точки — номерами"
+            },
+            "correct": true
+          },
+          {
+            "id": "none",
+            "label": {
+              "ru": "Радиосвязь отменена совсем"
+            }
+          },
+          {
+            "id": "open",
+            "label": {
+              "ru": "Переговоры ведутся открытым текстом"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "rely",
+        "prompt": {
+          "ru": "На что теперь опираться на проверочных маршрутах"
+        },
+        "options": [
+          {
+            "id": "visual",
+            "label": {
+              "ru": "На визуальные приметы"
+            },
+            "correct": true
+          },
+          {
+            "id": "radio",
+            "label": {
+              "ru": "На сводки радиоконтроля"
+            }
+          },
+          {
+            "id": "luck",
+            "label": {
+              "ru": "На удачу и знание города"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "task_id": "task_a2_tunnel",
+    "act": 2,
+    "week": 14,
+    "due_weeks": 2,
+    "title": {
+      "ru": "Режим в новом здании"
+    },
+    "text": {
+      "ru": "В связи с обнаружением посторонних элементов в конструкциях комплекса Центр проверяет, как резидентура соблюдает режим тишины."
+    },
+    "needs_cables": [
+      "cable_a2_w10_construction",
+      "cable_a2_w14_operative_report"
+    ],
+    "questions": [
+      {
+        "q_id": "talk",
+        "prompt": {
+          "ru": "Где до окончания проверки вести оперативные разговоры"
+        },
+        "options": [
+          {
+            "id": "old",
+            "label": {
+              "ru": "Вне нового здания"
+            },
+            "correct": true
+          },
+          {
+            "id": "safe",
+            "label": {
+              "ru": "В защищённой комнате нового здания"
+            }
+          },
+          {
+            "id": "basement",
+            "label": {
+              "ru": "В подвале, у насосов"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "cipher",
+        "prompt": {
+          "ru": "Шифровальная техника в новом здании"
+        },
+        "options": [
+          {
+            "id": "off",
+            "label": {
+              "ru": "Не включать до окончания проверки"
+            },
+            "correct": true
+          },
+          {
+            "id": "night",
+            "label": {
+              "ru": "Включать только ночью"
+            }
+          },
+          {
+            "id": "move",
+            "label": {
+              "ru": "Перенести в подвал"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "rats",
+        "prompt": {
+          "ru": "Вопрос о «крысах под полом» на приёме"
+        },
+        "options": [
+          {
+            "id": "joke",
+            "label": {
+              "ru": "Случайная шутка"
+            }
+          },
+          {
+            "id": "probe",
+            "label": {
+              "ru": "Проверка: знаем ли мы о работах под комплексом"
+            },
+            "correct": true
+          },
+          {
+            "id": "leak",
+            "label": {
+              "ru": "Утечка от наших сотрудников"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "task_id": "task_a2_bank",
     "act": 2,
     "week": 15,
@@ -608,6 +905,195 @@
       }
     ],
     "requires_recruited": "tar_mendoza_sofia"
+  },
+  {
+    "task_id": "task_a3_hales_check",
+    "act": 3,
+    "week": 25,
+    "due_weeks": 2,
+    "requires_flags": [
+      "contact_tar_hales_robert"
+    ],
+    "title": {
+      "ru": "Сверка сведений бесконтактного источника"
+    },
+    "text": {
+      "ru": "Управление «К» рекомендует сверять сведения источника, работающего через тайник, с данными радиоконтроля. Сверьте последнюю записку из тайника «ЭЛЛИС» со сводкой радиоконтроля и доложите вывод."
+    },
+    "needs_cables": [
+      "cable_hales_w24_note",
+      "cable_a3_w24_radio",
+      "cable_a3_w23_hales_doubt"
+    ],
+    "questions": [
+      {
+        "q_id": "calls",
+        "prompt": {
+          "ru": "Позывные наружки: записка и сводка"
+        },
+        "options": [
+          {
+            "id": "same",
+            "label": {
+              "ru": "Совпадают — названия рек"
+            },
+            "correct": true
+          },
+          {
+            "id": "differ",
+            "label": {
+              "ru": "Расходятся"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "area",
+        "prompt": {
+          "ru": "Район усиления наружки: записка и сводка"
+        },
+        "options": [
+          {
+            "id": "same",
+            "label": {
+              "ru": "Совпадает — Джорджтаун"
+            },
+            "correct": true
+          },
+          {
+            "id": "differ",
+            "label": {
+              "ru": "Расходится"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "verdict",
+        "prompt": {
+          "ru": "Вывод о надёжности источника"
+        },
+        "options": [
+          {
+            "id": "trust",
+            "label": {
+              "ru": "Сведения подтверждаются — продолжать работу"
+            },
+            "effects": {
+              "flag_set": "hales_verified",
+              "centre_trust": 2
+            }
+          },
+          {
+            "id": "doubt",
+            "label": {
+              "ru": "Запросить дополнительную проверку в Центре"
+            },
+            "effects": {
+              "flag_set": "hales_doubted",
+              "centre_trust": -1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "task_id": "task_a3_georgetown",
+    "act": 3,
+    "week": 26,
+    "due_weeks": 2,
+    "title": {
+      "ru": "Обстановка в Джорджтауне"
+    },
+    "text": {
+      "ru": "Центр обращает внимание на рост активности наружки ФБР в районе Джорджтауна и просит доложить обстановку и принятые меры."
+    },
+    "needs_cables": [
+      "cable_a3_w24_radio"
+    ],
+    "questions": [
+      {
+        "q_id": "where",
+        "prompt": {
+          "ru": "Где выросла активность наружки"
+        },
+        "options": [
+          {
+            "id": "georgetown",
+            "label": {
+              "ru": "Джорджтаун"
+            },
+            "correct": true
+          },
+          {
+            "id": "vienna",
+            "label": {
+              "ru": "Вена"
+            }
+          },
+          {
+            "id": "alexandria",
+            "label": {
+              "ru": "Александрия"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "calls",
+        "prompt": {
+          "ru": "Новые позывные бригад"
+        },
+        "options": [
+          {
+            "id": "rivers",
+            "label": {
+              "ru": "Названия рек"
+            },
+            "correct": true
+          },
+          {
+            "id": "states",
+            "label": {
+              "ru": "Названия штатов"
+            }
+          },
+          {
+            "id": "clubs",
+            "label": {
+              "ru": "Названия бейсбольных клубов"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "measures",
+        "prompt": {
+          "ru": "Принятые меры"
+        },
+        "options": [
+          {
+            "id": "move",
+            "label": {
+              "ru": "Встречи перенесены из Джорджтауна в другие районы"
+            },
+            "effects": {
+              "sog_heat": -2
+            }
+          },
+          {
+            "id": "shift",
+            "label": {
+              "ru": "Выходы в Джорджтаун — только в пересменку бригад"
+            },
+            "effects": {
+              "centre_trust": 1
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "task_id": "task_a3_package",
@@ -823,6 +1309,100 @@
       }
     ],
     "requires_recruited": "tar_caldwell_arthur"
+  },
+  {
+    "task_id": "task_a4_versions",
+    "act": 4,
+    "week": 40,
+    "due_weeks": 2,
+    "title": {
+      "ru": "Версии противника о провалах в Москве"
+    },
+    "text": {
+      "ru": "Центр запрашивает обобщённые сведения: как в Вашингтоне объясняют провалы агентуры ЦРУ в Москве и куда направлено следствие."
+    },
+    "needs_cables": [
+      "cable_a4_w33_intercept",
+      "cable_a4_w36_intercept",
+      "cable_a4_w39_operative"
+    ],
+    "questions": [
+      {
+        "q_id": "main",
+        "prompt": {
+          "ru": "Основная версия провалов в Вашингтоне"
+        },
+        "options": [
+          {
+            "id": "defector",
+            "label": {
+              "ru": "Перебежчик, бывший сотрудник ЦРУ"
+            },
+            "correct": true
+          },
+          {
+            "id": "computers",
+            "label": {
+              "ru": "Утечка из компьютеров"
+            }
+          },
+          {
+            "id": "insider",
+            "label": {
+              "ru": "Источник внутри ЦРУ"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "whom",
+        "prompt": {
+          "ru": "С кого служба безопасности ЦРУ начнёт проверку"
+        },
+        "options": [
+          {
+            "id": "spenders",
+            "label": {
+              "ru": "С тех, кто тратит больше, чем зарабатывает, и нервничает на полиграфе"
+            },
+            "correct": true
+          },
+          {
+            "id": "new",
+            "label": {
+              "ru": "С недавно принятых сотрудников"
+            }
+          },
+          {
+            "id": "abroad",
+            "label": {
+              "ru": "С сотрудников за рубежом"
+            }
+          }
+        ]
+      },
+      {
+        "q_id": "doubt",
+        "prompt": {
+          "ru": "Число сомневающихся в версии с перебежчиком"
+        },
+        "options": [
+          {
+            "id": "grows",
+            "label": {
+              "ru": "Растёт"
+            },
+            "correct": true
+          },
+          {
+            "id": "falls",
+            "label": {
+              "ru": "Уменьшается"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "task_id": "task_a4_polygraph",

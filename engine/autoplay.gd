@@ -95,6 +95,9 @@ static func _desk(ctx: Dictionary) -> void:
 	if ctx.st != "hasty":
 		for cab in Family.waiting(ctx.s, c):
 			_do(ctx, {"type": "reply_letter", "cable_id": cab.cable_id, "option_id": cab.reply.options[0].option_id})
+		# Рапорты с просьбой об указаниях: первая резолюция (беспечный — молчит).
+		for cab in Paperwork.waiting(ctx.s, c):
+			_do(ctx, {"type": "resolve_document", "cable_id": cab.cable_id, "option_id": cab.resolution.options[0].option_id})
 	for t in c.targets:
 		_board(ctx, t)
 	_package(ctx)
@@ -171,7 +174,17 @@ static func _plan_ops(ctx: Dictionary) -> void:
 	for op in ops:
 		if _op_priority(ctx, op) <= 0:
 			continue
-		_do(ctx, {"type": "plan_op", "op_id": op.op_id, "route": route(ctx.c)})
+		var r: Array = route(ctx.c)
+		var time := "day"
+		# Внимательный резидент выбирает время с наименьшей наружкой по обстановке.
+		if _careful(ctx):
+			var best := 999
+			for t in Paperwork.TIMES:
+				var h: int = int(Paperwork.exit_heat(ctx.s, ctx.c, op, r, t).total)
+				if h < best:
+					best = h
+					time = t
+		_do(ctx, {"type": "plan_op", "op_id": op.op_id, "route": r, "time": time})
 
 
 static func _op_priority(ctx: Dictionary, op: Dictionary) -> int:

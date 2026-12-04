@@ -4,15 +4,126 @@ class_name DocumentView
 
 
 static func build(cable: Dictionary) -> Control:
+	var doc: Control
 	match cable.kind:
 		"press_clipping":
-			return _clipping(cable)
+			doc = _clipping(cable)
 		"intercept", "anonymous":
-			return _intercept(cable)
+			doc = _intercept(cable)
 		"letter":
-			return _letter(cable)
+			doc = _letter(cable)
 		_:
-			return _form(cable)
+			doc = _form(cable)
+	var after := consequences(cable)
+	if after == null:
+		return doc
+	var col := Style.vbox(14)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(doc)
+	after.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(after)
+	return col
+
+
+## «Что следует из документа»: резолюция, обстановка, радиоконтроль, связанные решение,
+## разговор, задание Центра и вещдок. null — у документа нет ничего, кроме текста и сведений.
+static func consequences(cable: Dictionary) -> Control:
+	var s: Dictionary = Game.state
+	var c: Dictionary = Game.content
+	var items := Paperwork.purpose(s, c, cable).filter(func(x): return not x.kind in ["clues", "reply"])
+	if items.is_empty():
+		return null
+	var w := 640.0
+	var box := Style.panel(Color(0, 0, 0, 0.55), 18, Color(Style.PAPER, 0.4), 1)
+	box.name = "doc-consequences"
+	var v := Style.vbox(8)
+	v.custom_minimum_size.x = w
+	v.add_child(Style.label(T.t("doc.after.title").to_upper(), Style.form(true), 16, Style.PAPER_LIGHT))
+	var col := Style.PAPER
+	for it in items:
+		match it.kind:
+			"resolution":
+				v.add_child(resolution_block(cable, w))
+			"situation":
+				var sit: Dictionary = cable.situation
+				var where: Array = []
+				for d in sit.get("districts", []):
+					where.append(T.loc(c.map.districts[d]))
+				var scope := ", ".join(where) if not where.is_empty() else T.t("sdr.situation.everywhere")
+				if String(sit.get("time", "")) != "":
+					scope += ", " + T.t("sdr.time." + sit.time)
+				var n := int(sit.sog_heat)
+				var key := "doc.after.situation" if it.active else "doc.after.situationOver"
+				var l := Style.para(T.t(key, {"note": T.loc(sit.note), "heat": ("+%d" % n) if n > 0 else str(n), "scope": scope, "until": it.until}),
+					w, Style.mono(), 14, Color("#f2b994") if n > 0 else Color("#b9d99a"))
+				l.name = "after-situation"
+				v.add_child(l)
+			"radio_on", "radio_off", "teaches", "evidence":
+				v.add_child(Style.para(T.t("doc.after." + it.kind), w, Style.mono(), 14, col))
+			"decision":
+				var dt := T.loc(it.decision.title)
+				if it.done:
+					v.add_child(Style.para(T.t("doc.after.decisionDone", {"title": dt}), w, Style.mono(), 14, col))
+				elif it.arrived:
+					v.add_child(Style.para(T.t("doc.after.decision", {"title": dt}), w, Style.mono(), 14, Color("#f2b994")))
+					var b := Style.button(T.t("doc.after.open"), "after-decision-" + it.decision.decision_id, Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.6), 13)
+					b.pressed.connect(Game.select_document.bind(it.decision.decision_id))
+					v.add_child(b)
+				else:
+					v.add_child(Style.para(T.t("doc.after.decisionLater"), w, Style.mono(), 14, col))
+			"dialog":
+				var title := T.loc(it.dialog.title)
+				if it.done:
+					v.add_child(Style.para(T.t("doc.after.dialogDone", {"title": title}), w, Style.mono(), 14, col))
+				else:
+					v.add_child(Style.para(T.t("doc.after.dialog", {"title": title}), w, Style.mono(), 14, Color("#f2b994")))
+					var db := Style.button(T.t("doc.after.openDialog"), "after-dialog-" + it.dialog.dialog_id, Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.6), 13)
+					db.pressed.connect(Game.open.bind("dialog"))
+					v.add_child(db)
+			"task":
+				var tt := T.loc(it.task.title)
+				if it.arrived:
+					v.add_child(Style.para(T.t("doc.after.task", {"title": tt}), w, Style.mono(), 14, col))
+					var tb := Style.button(T.t("doc.after.open"), "after-task-" + it.task.task_id, Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.6), 13)
+					tb.pressed.connect(Game.select_document.bind(it.task.task_id))
+					v.add_child(tb)
+				else:
+					v.add_child(Style.para(T.t("doc.after.taskLater"), w, Style.mono(), 14, col))
+	box.add_child(v)
+	return box
+
+
+## Резолюция заместителя резидента: варианты с исходом и последствиями или наложенная резолюция.
+static func resolution_block(cable: Dictionary, w: float) -> Control:
+	var s: Dictionary = Game.state
+	var v := Style.vbox(8)
+	v.name = "resolution"
+	var done: String = s.get("resolutions", {}).get(cable.cable_id, "")
+	if done == "":
+		v.add_child(Style.label(T.t("doc.resolution.title"), Style.form(true), 15, Color("#f2b994")))
+		var due := Paperwork.due_week(s, cable)
+		if due > 0:
+			var sil = cable.resolution.get("silence")
+			var what := T.loc(sil.outcome) + " " + DecisionView.effects_text(sil.effects) if sil != null else ""
+			v.add_child(Style.para(T.t("doc.resolution.due", {"week": due, "what": what}), w, Style.mono(), 13, Style.PAPER))
+		for o in cable.resolution.options:
+			var b := Style.button(T.loc(o.label), "resolve-" + o.option_id, Style.PAPER, Color(0, 0, 0, 0.3), Color(Style.PAPER, 0.6), 15)
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.custom_minimum_size.x = w
+			b.pressed.connect(Game.dispatch.bind({"type": "resolve_document", "cable_id": cable.cable_id, "option_id": o.option_id}))
+			v.add_child(b)
+			v.add_child(Style.para("%s %s" % [T.loc(o.outcome), DecisionView.effects_text(o.effects)], w, Style.mono(), 13, Color(Style.PAPER, 0.9)))
+	elif done == Paperwork.SILENCE:
+		var sil = cable.resolution.get("silence")
+		var l := Style.para(T.t("doc.resolution.silence", {"what": T.loc(sil.outcome) if sil != null else ""}), w, Style.mono(), 14, Color("#f2b994"))
+		l.name = "resolution-done"
+		v.add_child(l)
+	else:
+		var o := Paperwork.option(cable, done)
+		var l := Style.para(T.t("doc.resolution.done", {"label": T.loc(o.label), "outcome": T.loc(o.outcome)}), w, Style.serif(false, true), 15, Color("#f0d9a0"))
+		l.name = "resolution-done"
+		v.add_child(l)
+	return v
 
 
 static func _wrap(p: PanelContainer, cable: Dictionary) -> PanelContainer:
@@ -72,7 +183,8 @@ static func _esc(t: String, upper: bool) -> String:
 static func intuition(cable: Dictionary, width: float, color: Color) -> Label:
 	var n := Campaign.untaken_chunks(Game.state, Game.content, cable.cable_id).size()
 	var total: int = Game.content.clues.filter(func(c): return c.source.channel == "document" and c.source.from == cable.cable_id).size()
-	var text := T.t("doc.intuition", {"n": n}) if n > 0 else (T.t("doc.intuitionDone") if total > 0 else T.t("doc.intuitionNone"))
+	var none := T.t("doc.intuitionNone") if Paperwork.is_info(Game.state, Game.content, cable) else T.t("doc.intuitionAfter")
+	var text := T.t("doc.intuition", {"n": n}) if n > 0 else (T.t("doc.intuitionDone") if total > 0 else none)
 	var l := Style.para(text, width, Style.form(), 14, color)
 	l.name = "intuition"
 	return l

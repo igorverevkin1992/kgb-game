@@ -17,10 +17,23 @@ static func in_folder(folder: String, d: Dictionary, s: Dictionary) -> bool:
 		"all":
 			return true
 		"new":
-			return not s.read_cables.has(d.cable_id)
-		"decisions", "tasks":
+			return not s.read_cables.has(d.cable_id) or _awaits(d, s)
+		"decisions":
+			return _awaits(d, s)
+		"tasks":
 			return false
 	return FOLDER_KINDS.get(folder, []).has(d.kind)
+
+
+## Документ ждёт резолюции заместителя резидента.
+static func _awaits(d: Dictionary, s: Dictionary) -> bool:
+	return d.get("resolution") != null and not s.get("resolutions", {}).has(d.cable_id)
+
+
+## «8 октября 1984 г., 07:42» — когда документ поступил в резидентуру.
+static func received_text(s: Dictionary, d: Dictionary) -> String:
+	var r := Paperwork.received(s, Game.content, d)
+	return "%s, %02d:%02d" % [Fmt.date(r.date), r.hour, r.minute]
 
 
 static func build() -> Control:
@@ -30,7 +43,8 @@ static func build() -> Control:
 	root.add_child(ModuleView.header(T.t("inbox.name"), T.t("inbox.hint")))
 
 	var all_docs: Array = s.delivered_cables.map(func(id): return Campaign.cable_by_id(Game.content, id)).filter(func(c): return not c.is_empty() and c.kind != "directive")
-	all_docs.reverse()  # свежие сверху
+	# Свежие сверху: по дате и времени поступления.
+	all_docs.sort_custom(func(a, b): return Paperwork.received(s, Game.content, a).key > Paperwork.received(s, Game.content, b).key)
 	var folder: String = Game.inbox_folder
 	var docs: Array = all_docs.filter(func(d): return in_folder(folder, d, s))
 	var show_decisions := folder in ["all", "new", "decisions"]
@@ -119,7 +133,7 @@ static func build() -> Control:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(420, 64)
 		var bg := Color(Style.PAPER, 0.22 if cur else 0.08)
-		var sb := Style.box(bg, Style.STAMP_RED if unread else Color(0, 0, 0, 0), 0, 0, 10)
+		var sb := Style.box(bg, Style.STAMP_RED if unread or _awaits(d, s) else Color(0, 0, 0, 0), 0, 0, 10)
 		sb.border_width_left = 4
 		b.add_theme_stylebox_override("normal", sb)
 		var hov := sb.duplicate()
@@ -131,9 +145,13 @@ static func build() -> Control:
 		v.position = Vector2(14, 8)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var left := Campaign.untaken_chunks(s, Game.content, d.cable_id).size()
-		var meta := "%s · %s" % [T.t("doc.kind." + d.kind), T.t("calendar.week", {"week": d.week})]
+		var meta := "%s · %s" % [T.t("doc.kind." + d.kind), received_text(s, d)]
 		if left > 0:
 			meta += " · " + T.t("inbox.chunks", {"n": left})
+		if _awaits(d, s):
+			meta += " · " + T.t("inbox.awaits")
+		elif Paperwork.is_info(s, Game.content, d):
+			meta += " · " + T.t("inbox.info")
 		v.add_child(Style.label(meta, Style.form(), 13, Color(Style.PAPER, 0.7)))
 		var subj := Style.para(T.loc(d.subject), 390, Style.form(unread), 17, Style.PAPER)
 		subj.mouse_filter = Control.MOUSE_FILTER_IGNORE

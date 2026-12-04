@@ -29,7 +29,10 @@ func _evening() -> Array:
 
 func scene_meeting_with_trumps_recruits() -> void:
 	await start(_evening())
-	has_text("dialog-ready", "2")
+	# На счётчике — кандидаты, готовые к встрече (2), и разговоры, повод для которых уже есть.
+	var talks: int = Meeting.conversations(Game.state, Game.content).size()
+	ok(talks > 0, "есть разговоры")
+	has_text("dialog-ready", str(2 + talks))
 	await key(KEY_5)
 	ok(exists("candidates"), "кому назначить встречу")
 	await press("meet-" + C)
