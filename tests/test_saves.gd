@@ -86,3 +86,25 @@ func test_ironman() -> void:
 	eq(Saves.list_checkpoints(st), [])
 	ok(not Saves.save_manual(st, "manual-1", w[-1]))
 	ok(Saves.slot_info(st, Saves.AUTOSAVE, H.content()).ironman)
+
+
+func test_play_seconds_kept_and_old_saves_default() -> void:
+	var c := H.content()
+	var s: Dictionary = Campaign.new_campaign(c).state
+	eq(s.play_seconds, 0, "новая кампания — ноль секунд")
+	s.play_seconds = 3725
+	var r := Saves.deserialize(Saves.serialize(s), c)
+	ok(r.ok, "сохранение читается")
+	eq(r.state.play_seconds, 3725, "время игры сохраняется")
+	var old: Dictionary = s.duplicate(true)
+	old.erase("play_seconds")
+	var r2 := Saves.deserialize(Saves.serialize(old), c)
+	ok(r2.ok, "старое сохранение без времени грузится")
+	eq(r2.state.play_seconds, 0, "у старого сохранения время — ноль")
+	var st := Saves.MemoryStorage.new()
+	Saves.save_manual(st, Saves.MANUAL_SLOTS[0], s)
+	eq(Saves.slot_info(st, Saves.MANUAL_SLOTS[0], c).play_seconds, 3725, "время — в сведениях о слоте")
+	eq(Fmt.duration(3725), "1 ч 2 мин")
+	eq(Fmt.duration(2700), "45 мин")
+	eq(Fmt.duration(7200), "2 ч")
+	eq(Fmt.duration(30), "меньше минуты")

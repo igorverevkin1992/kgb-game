@@ -93,3 +93,15 @@ func scene_alt_enter_fullscreen() -> void:
 	await press("service-tab-settings")
 	ok(exists("fullscreen-toggle"), "переключатель полного экрана в настройках")
 	await key(KEY_ESCAPE)
+
+
+func scene_play_time_in_saves() -> void:
+	await start()
+	Game.state.play_seconds = 3 * 3600 + 12 * 60
+	Overlays.service_tab = "saves"
+	Game.open_service()
+	await frames()
+	has_text("play-time", "3 ч 12 мин")
+	await press("save-manual-1")
+	has_text("slot-manual-1", "в игре 3 ч 12 мин")
+	await shot("service-play-time")

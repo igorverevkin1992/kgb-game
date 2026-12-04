@@ -16,6 +16,18 @@ static func plural(n: int, one: String, few: String, many: String) -> String:
 
 
 ## 40000 → «40 000» (неразрывный пробел между тысячами).
+## Время игры: «3 ч 12 мин», «45 мин», «меньше минуты».
+static func duration(seconds: int) -> String:
+	var m := seconds / 60
+	if m < 1:
+		return "меньше минуты"
+	var h := m / 60
+	m %= 60
+	if h == 0:
+		return "%d мин" % m
+	return "%d ч %d мин" % [h, m] if m > 0 else "%d ч" % h
+
+
 static func thousands(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""

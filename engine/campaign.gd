@@ -92,6 +92,7 @@ static func new_campaign(content: Dictionary) -> Dictionary:
 		"resolutions": {},
 		"arrived": {},
 		"radio": false,
+		"play_seconds": 0,
 		"away": {},
 		"personal_ops": 0,
 		"package": null,

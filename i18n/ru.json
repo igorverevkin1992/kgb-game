@@ -832,5 +832,8 @@
   "doc.resolution.due": "Наложить резолюцию нужно до воскресенья {week}-й недели. Если промолчать: {what}",
   "doc.resolution.done": "Резолюция: «{label}». {outcome}",
   "doc.resolution.silence": "Резолюция не наложена в срок. {what}",
-  "decision.away": "{name} недоступен {n}"
+  "decision.away": "{name} недоступен {n}",
+  "service.playTime": "в игре {time}",
+  "saves.playTotal": "Общее время игры в этой кампании: {time}. Считается, пока открыт стол; меню и перерывы дольше пяти минут не входят.",
+  "ending.playTime": "Время игры: {time}"
 }

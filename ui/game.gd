@@ -53,6 +53,11 @@ var service_open := false
 var last_events: Array = []
 var last_error := ""
 var saved_at := 0
+## Время игры: копится, пока открыт стол (не меню, окно в фокусе, игрок не отошёл больше чем на
+## IDLE_LIMIT секунд), и прибавляется к state.play_seconds при каждом сохранении.
+const IDLE_LIMIT := 300.0
+var _play_acc := 0.0
+var _idle := 0.0
 ## Открытый документ в лотке входящих и выбранный ящик (InboxView.FOLDERS).
 var inbox_selected := ""
 var inbox_folder := "all"
@@ -159,6 +164,7 @@ func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	state = new_state if not new_state.is_empty() else Campaign.new_campaign(content).state
 	Saves.persist(storage, null, state, content)
 	debug_act = 0
+	_play_acc = 0.0
 	demo_build = false
 	vkplay_build = false
 	settings = DEFAULT_SETTINGS.duplicate(true)
@@ -183,6 +189,47 @@ func act() -> int:
 	return debug_act if debug_act > 0 else state.act
 
 
+func _process(delta: float) -> void:
+	_idle += delta
+	if menu_open or state.is_empty() or state.get("ending") != null or _idle > IDLE_LIMIT:
+		return
+	if not get_window().has_focus():
+		return
+	_play_acc += delta
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton or event is InputEventKey or event is InputEventMouseMotion:
+		_idle = 0.0
+
+
+## Переносит накопленные целые секунды в состояние next (его потом сохраняют).
+func _stamp_time(next: Dictionary) -> void:
+	var add := int(_play_acc)
+	if add <= 0:
+		return
+	_play_acc -= add
+	next["play_seconds"] = int(next.get("play_seconds", 0)) + add
+
+
+## Всего секунд игры в текущей кампании (сохранённые + ещё не сохранённые).
+func play_seconds() -> int:
+	return int(state.get("play_seconds", 0)) + int(_play_acc)
+
+
+## Сохранить время игры, даже если ход не делали (выход, меню, сохранение в слот).
+func flush_play_time() -> void:
+	if storage == null or state.is_empty() or int(_play_acc) <= 0:
+		return
+	_stamp_time(state)
+	storage.write(Saves.AUTOSAVE, Saves.serialize(state))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		flush_play_time()
+
+
 func dispatch(action: Dictionary) -> void:
 	var prev := state
 	var r := Campaign.dispatch(prev, content, action)
@@ -195,6 +242,7 @@ func dispatch(action: Dictionary) -> void:
 	if steam != null:
 		for id in Achievements.unlocked_by(content, r.events):
 			steam.unlock(id)
+	_stamp_time(r.state)
 	Saves.persist(storage, prev, r.state, content)
 	state = r.state
 	_event_sound(r.events)
@@ -235,6 +283,7 @@ func new_game(ironman := false) -> void:
 		r.state.flags.append(Campaign.IRONMAN_FLAG)
 	if demo_build and Campaign.demo_last_act(content) > 0:
 		r.state.flags.append(Campaign.DEMO_FLAG)
+	_play_acc = 0.0
 	Saves.persist(storage, null, r.state, content)
 	state = r.state
 	last_events = r.events
@@ -313,6 +362,7 @@ func load_game(slot: String) -> String:
 	var r := Saves.load_slot(storage, slot, content)
 	if not r.ok:
 		return r.error
+	_play_acc = 0.0
 	storage.write(Saves.AUTOSAVE, Saves.serialize(r.state))
 	state = r.state
 	last_events = []
@@ -323,6 +373,7 @@ func load_game(slot: String) -> String:
 
 
 func save_to_slot(slot: String) -> bool:
+	flush_play_time()
 	var ok := Saves.save_manual(storage, slot, state)
 	if ok:
 		saved_at = Time.get_ticks_msec()
@@ -407,6 +458,7 @@ func has_save() -> bool:
 
 
 func open_menu() -> void:
+	flush_play_time()
 	_clear_ui()
 	menu_open = true
 	menu_page = ""
@@ -510,6 +562,7 @@ func open_saves() -> void:
 
 ## Выход из игры: последнее действие уже записано в автосейв.
 func quit_game() -> void:
+	flush_play_time()
 	get_tree().quit()
 
 

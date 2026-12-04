@@ -141,6 +141,7 @@ static func _state_spec() -> Dictionary:
 		"resolutions": Schema.opt({"type": "dict", "of": Schema.s()}, {}),
 		"arrived": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"radio": Schema.opt({"type": "bool"}, false),
+		"play_seconds": Schema.opt(Schema.i(0, 100000000), 0),
 		"away": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"evidence": Schema.opt({"type": "dict", "of": Schema.obj({"found": strs, "tried": strs})}, {}),
 		"tasks": Schema.opt({"type": "dict", "of": Schema.obj({"status": Schema.e(["open", "done", "partial", "failed", "withdrawn"]),
@@ -203,7 +204,7 @@ static func slot_info(storage, slot: String, content: Dictionary) -> Dictionary:
 		return {}
 	var s: Dictionary = r.state
 	return {"slot": slot, "act": s.act, "week": s.week, "phase": s.phase, "saved_at": r.saved_at,
-		"ironman": Campaign.is_ironman(s), "ended": s.ending != null}
+		"ironman": Campaign.is_ironman(s), "ended": s.ending != null, "play_seconds": int(s.get("play_seconds", 0))}
 
 
 static func load_slot(storage, slot: String, content: Dictionary) -> Dictionary:

@@ -236,7 +236,10 @@ static func service() -> Control:
 
 static func _slot_label(info: Dictionary) -> String:
 	var at: String = String(info.saved_at).replace("T", " ").substr(0, 16)
-	return "%s · %s · %s — %s" % [Fmt.op_phase(info.act), T.t("calendar.week", {"week": info.week}), T.t("phase." + info.phase), at]
+	var line := "%s · %s · %s — %s" % [Fmt.op_phase(info.act), T.t("calendar.week", {"week": info.week}), T.t("phase." + info.phase), at]
+	if int(info.get("play_seconds", 0)) > 0:
+		line += " · " + T.t("service.playTime", {"time": Fmt.duration(int(info.play_seconds))})
+	return line
 
 
 static func _saves_tab(v: VBoxContainer) -> void:
@@ -249,6 +252,9 @@ static func _saves_tab(v: VBoxContainer) -> void:
 	var auto_l := Style.para("%s %s" % [head, _slot_label(auto) if not auto.is_empty() else ""], PANEL_W - 104, Style.mono(), 14, Style.INK)
 	auto_l.name = "autosave-info"
 	box.add_child(auto_l)
+	var total := Style.para(T.t("saves.playTotal", {"time": Fmt.duration(Game.play_seconds())}), PANEL_W - 104, Style.mono(), 14, Style.INK)
+	total.name = "play-time"
+	box.add_child(total)
 
 	box.add_child(_h3(T.t("saves.manual")))
 	for i in Saves.MANUAL_SLOTS.size():
@@ -461,6 +467,10 @@ static func ending() -> Control:
 	o[2].set_meta("ending", e)
 	_title(v, T.t("ending.%s.title" % e), T.t("ending.demo_stamp" if e == Campaign.DEMO_END else "ending.stamp"))
 	v.add_child(Style.para(T.t("ending.%s.text" % e, {"week": Game.state.week}), PANEL_W - 104, Style.mono(), 16, Style.INK))
+	if Game.play_seconds() > 0:
+		var pt := Style.label(T.t("ending.playTime", {"time": Fmt.duration(Game.play_seconds())}), Style.mono(), 14, Style.INK)
+		pt.name = "ending-play-time"
+		v.add_child(pt)
 	# Итог кампании: цифры и условия «Чистого триумфа» — без скрытых чисел.
 	if Endings.is_final(e):
 		var st: Dictionary = Game.state
