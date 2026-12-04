@@ -144,7 +144,6 @@ func _sync_ambient() -> void:
 
 func close_phase_card() -> void:
 	phase_card = 0
-	sfx("paper")
 	changed.emit()
 
 
@@ -261,7 +260,6 @@ func select_evidence(item_id: String) -> void:
 
 func set_evidence_side(i: int) -> void:
 	evidence_side = i
-	sfx("paper")
 	changed.emit()
 
 
@@ -336,13 +334,16 @@ func is_unlocked(v: String) -> bool:
 	return v == "inbox" or act() >= Modules.unlock_act(v)
 
 
-const OPEN_SOUNDS := {"evidence": "click", "archive": "paper", "map": "paper", "mice": "paper", "inbox": "paper", "finance": "paper", "cipher": "click", "dialog": "reel", "counterintel": "click"}
+## Звук при открытии модуля — только у «механических» предметов; бумажные открываются тихо
+## (раньше на каждый переход шуршала бумага — в плейтесте это звучало как помехи).
+const OPEN_SOUNDS := {"evidence": "click", "cipher": "click", "dialog": "reel", "counterintel": "click"}
 
 
 func open(v: String) -> void:
 	if is_unlocked(v):
 		if v != view:
-			sfx(OPEN_SOUNDS.get(v, "click"))
+			if OPEN_SOUNDS.has(v):
+				sfx(OPEN_SOUNDS[v])
 			if settings.get("tutorial", true) and not settings.get("help_seen", []).has(v) and not Tutorial.help_for(content, v).is_empty():
 				help_open = v
 			if telemetry != null:
@@ -416,7 +417,6 @@ func open_menu() -> void:
 func set_menu_page(page: String) -> void:
 	menu_page = page
 	menu_error = ""
-	sfx("paper")
 	changed.emit()
 
 
@@ -687,7 +687,6 @@ func set_epilogue_page(i: int) -> void:
 
 func select_card(card_id: String) -> void:
 	card_selected = card_id
-	sfx("paper")
 	changed.emit()
 
 
@@ -699,7 +698,6 @@ func set_console_tab(tab: String) -> void:
 
 func select_archive(entry_id: String) -> void:
 	archive_selected = entry_id
-	sfx("paper")
 	changed.emit()
 
 

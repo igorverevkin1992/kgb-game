@@ -3,7 +3,8 @@ extends Node
 ## Звук стола: диегетические шумы (роторы «Фиалки», телетайп, бумага, штамп, катушка) и фон
 ## комнаты. Шины Master / SFX / Ambient, громкость из настроек.
 ##
-## Пока своих записей нет, звуки синтезируются процедурно (шум и щелчки).
+## Пока своих записей нет, звуки синтезируются процедурно — тихие и короткие; фона комнаты без
+## записи нет вовсе.
 ## Чтобы заменить звук, положите файл assets/sfx/<имя>.ogg или .wav — он возьмётся вместо
 ## заглушки. Имена и что где звучит — в docs/assets.md.
 
@@ -61,8 +62,10 @@ func play(name: String, pitch := 1.0) -> void:
 	_players[0].play()
 
 
+## Фон комнаты — только записанный (assets/sfx/room.ogg|wav): синтезированный «коричневый шум»
+## звучал как постоянное шипение, поэтому без файла фона нет.
 func start_ambient() -> void:
-	if _ambient.playing:
+	if _ambient.playing or _file("room") == null:
 		return
 	_ambient.stream = stream("room")
 	_ambient.play()
@@ -77,16 +80,20 @@ func set_tunnel(on: bool) -> void:
 		_tunnel.stop()
 
 
+## Записанный звук из assets/sfx или null.
+static func _file(name: String) -> AudioStream:
+	for ext in ["ogg", "wav"]:
+		var path := "res://assets/sfx/%s.%s" % [name, ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return null
+
+
 ## Поток по имени: свой файл из assets/sfx или процедурная заглушка (кэшируется).
 func stream(name: String) -> AudioStream:
 	if _cache.has(name):
 		return _cache[name]
-	var s: AudioStream = null
-	for ext in ["ogg", "wav"]:
-		var path := "res://assets/sfx/%s.%s" % [name, ext]
-		if ResourceLoader.exists(path):
-			s = load(path)
-			break
+	var s: AudioStream = _file(name)
 	if s == null:
 		s = synth(name)
 	_cache[name] = s
@@ -101,38 +108,38 @@ static func synth(name: String) -> AudioStreamWAV:
 	var out := PackedFloat32Array()
 	match name:
 		"click":
-			out = _clicks(rng, [0.0], 0.06, 2200.0, 0.5)
+			out = _clicks(rng, [0.0], 0.06, 1600.0, 0.22, 0.1)
 		"pencil":
-			out = _noise(rng, 0.25, 0.25, 0.6, 8.0)
+			out = _noise(rng, 0.2, 0.1, 0.85, 8.0)
 		"paper":
-			out = _noise(rng, 0.35, 0.45, 0.15, 5.0)
+			out = _noise(rng, 0.3, 0.16, 0.8, 5.0)
 		"stamp":
 			out = _thump(rng, 0.3)
 		"rotor":
 			var t := []
 			for i in 10:
 				t.append(i * 0.07 + rng.randf() * 0.01)
-			out = _clicks(rng, t, 0.9, 1400.0, 0.8)
+			out = _clicks(rng, t, 0.9, 1100.0, 0.4, 0.25)
 		"teletype":
 			var t := []
 			var x := 0.0
 			while x < 1.5:
 				t.append(x)
 				x += 0.045 + rng.randf() * 0.03
-			out = _clicks(rng, t, 1.6, 3000.0, 0.45)
+			out = _clicks(rng, t, 1.6, 1800.0, 0.22, 0.25)
 		"reel":
-			out = _hum(rng, 1.0, 50.0, 0.18)
+			out = _hum(rng, 1.0, 50.0, 0.1)
 		"room":
 			out = _room(rng, 6.0)
 		"tunnel":
-			out = _hum(rng, 4.0, 31.0, 0.22)
+			out = _hum(rng, 4.0, 31.0, 0.18)
 		_:
 			out = _clicks(rng, [0.0], 0.05, 2000.0, 0.3)
 	return _wav(out, name == "room" or name == "tunnel")
 
 
 ## Сухие механические щелчки в моменты t (секунды).
-static func _clicks(rng: RandomNumberGenerator, times: Array, length: float, tone: float, amp: float) -> PackedFloat32Array:
+static func _clicks(rng: RandomNumberGenerator, times: Array, length: float, tone: float, amp: float, noise := 0.6) -> PackedFloat32Array:
 	var n := int(length * RATE)
 	var out := PackedFloat32Array()
 	out.resize(n)
@@ -145,7 +152,7 @@ static func _clicks(rng: RandomNumberGenerator, times: Array, length: float, ton
 			if k >= n:
 				break
 			var env := exp(-float(i) / (dur * 0.25))
-			out[k] += a * env * (rng.randf_range(-1, 1) * 0.6 + sin(TAU * tone * i / RATE) * 0.4)
+			out[k] += a * env * (rng.randf_range(-1, 1) * noise + sin(TAU * tone * i / RATE) * (1.0 - noise))
 	return out
 
 
@@ -182,7 +189,7 @@ static func _hum(rng: RandomNumberGenerator, length: float, freq: float, amp: fl
 	for i in n:
 		var t := float(i) / RATE
 		var env := minf(1.0, t * 8.0) * minf(1.0, (length - t) * 8.0)
-		out[i] = amp * env * (sin(TAU * freq * t) * 0.6 + sin(TAU * freq * 2.0 * t) * 0.3 + rng.randf_range(-1, 1) * 0.1)
+		out[i] = amp * env * (sin(TAU * freq * t) * 0.65 + sin(TAU * freq * 2.0 * t) * 0.3)
 	return out
 
 
