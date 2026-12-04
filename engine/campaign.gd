@@ -1441,7 +1441,19 @@ static func unpinned_clues(s: Dictionary, content: Dictionary) -> Array:
 	var pinned := {}
 	for p in s.pinned:
 		pinned[p.clue_id] = true
-	return content.clues.filter(func(c): return s.clues.has(c.clue_id) and not pinned.has(c.clue_id))
+	return content.clues.filter(func(c): return s.clues.has(c.clue_id) and not pinned.has(c.clue_id) \
+		and not clue_case_closed(s, content, c))
+
+
+## Сведения только о кандидатах, чьё дело закрыто (завербован или потерян), на доске больше не
+## нужны: приколоть их к досье уже незачем, и стопка «Новые сведения» их не показывает.
+static func clue_case_closed(s: Dictionary, content: Dictionary, clue: Dictionary) -> bool:
+	var related: Array = content.targets.filter(func(t): return clue_relevant(content, clue, t.target_id))
+	if related.is_empty():
+		return false
+	return related.all(func(t):
+		var ts: Dictionary = s.targets.get(t.target_id, {})
+		return ts.get("recruited", false) or ts.get("lost", false))
 
 
 ## Улики-фрагменты в документе, которые игрок ещё не снял («Интуиция»).

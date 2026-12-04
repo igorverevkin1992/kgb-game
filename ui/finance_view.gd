@@ -7,6 +7,7 @@ const LEFT_W := 560.0
 const RIGHT_X := 620.0
 const RIGHT_W := 888.0
 const TOP := 76.0
+const H := 660.0  # высота рабочей области модуля (до края стола)
 const PAGE := Color("#ece4cc")
 const RULES := Color("#d9cfa9")
 
@@ -16,9 +17,23 @@ static func build() -> Control:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(ModuleView.header(T.t("module.finance.name"), T.t("finance.note", {"treasury": s.risks.treasury})))
-	root.add_child(_left(s))
-	root.add_child(_agents(s))
+	root.add_child(_scrolled(_left(s), "finance-left", Vector2(28, TOP), LEFT_W))
+	root.add_child(_scrolled(_agents(s), "finance-agents", Vector2(RIGHT_X, TOP), RIGHT_W))
 	return root
+
+
+## Колонка в прокручиваемой рамке: на маленьком масштабе текста и с длинным расчётом транша
+## колонка выше экрана.
+static func _scrolled(col: Control, key: String, pos: Vector2, w: float) -> ScrollContainer:
+	var sc := ScrollContainer.new()
+	sc.name = key + "-scroll"
+	sc.set_meta("scroll_key", key)
+	sc.position = pos
+	sc.size = Vector2(w + 16, H)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.position = Vector2.ZERO
+	sc.add_child(col)
+	return sc
 
 
 # ——— Тетрадь спецфонда и правила ———

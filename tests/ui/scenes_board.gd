@@ -113,4 +113,12 @@ func scene_dossiers_scroll() -> void:
 	ok(sc.get_v_scroll_bar().max_value > sc.size.y, "досье больше, чем рамка: есть прокрутка")
 	sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
 	await frames(2)
+	var pos := sc.scroll_vertical
+	ok(pos > 0, "доска прокручена вниз")
+	# Выбор карточки сведений перестраивает экран — прокрутка досье не должна сбрасываться.
+	Game.select_board_clue("x")
+	await frames(2)
+	Game.select_board_clue("x")
+	await frames(4)
+	eq(node("dossiers-scroll").scroll_vertical, pos, "прокрутка досье сохраняется после действия")
 	await shot("board-scrolled")

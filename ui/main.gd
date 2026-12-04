@@ -103,8 +103,20 @@ func _restore_scrolls(saved: Dictionary) -> void:
 	for sc in find_children("*", "ScrollContainer", true, false):
 		var k := _scroll_key(sc)
 		if k != "" and saved.has(k):
-			sc.scroll_vertical = saved[k][0]
-			sc.scroll_horizontal = saved[k][1]
+			_apply_scroll(sc, int(saved[k][0]), int(saved[k][1]))
+
+
+## Большие списки (досье на доске) раскладываются позже: пока высота не известна, прокрутка
+## упирается в ноль. Тогда ждём, когда полоса прокрутки узнает размер, и ставим позицию снова.
+func _apply_scroll(sc: ScrollContainer, v: int, h: int) -> void:
+	sc.scroll_vertical = v
+	sc.scroll_horizontal = h
+	if sc.scroll_vertical < v:
+		var bar := sc.get_v_scroll_bar()
+		var again := func():
+			if is_instance_valid(sc) and sc.scroll_vertical < v:
+				sc.scroll_vertical = v
+		bar.changed.connect(again, CONNECT_ONE_SHOT)
 
 
 ## Ключ списка — путь от главной сцены: имена узлов, а у безымянных — тип и номер. Список,

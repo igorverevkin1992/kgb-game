@@ -330,22 +330,22 @@ static func _candidates(s: Dictionary) -> Control:
 	var v := Style.vbox(12)
 	v.name = "candidates"
 	v.custom_minimum_size = Vector2(RIGHT_W, 0)
-	v.add_child(Style.para(T.t("dialog.intro"), RIGHT_W, Style.mono(), 14, Color(Style.PAPER, 0.85)))
+	v.add_child(Style.para(T.t("dialog.intro"), RIGHT_W, Style.mono(), 14, Style.PAPER))
 	# Разговоры, которых ждут сейчас (инициативник, подчинённый, инспектор, родные).
 	for d in Meeting.conversations(s, c):
-		var cp := Style.panel(Color(Style.STAMP_RED, 0.18), 14, Color(Style.PAPER, 0.3), 1)
+		var cp := Style.panel(Color(0.12, 0.05, 0.04, 0.85), 14, Color(Style.PAPER, 0.3), 1)
 		cp.name = "conversation-" + d.dialog_id
 		var crow := Style.hbox(16)
 		var cinfo := Style.vbox(4)
 		cinfo.custom_minimum_size.x = 560
 		cinfo.add_child(Style.label(T.loc(Meeting.person_name(c, d)), Style.form(true), 18, Style.PAPER))
-		cinfo.add_child(Style.para(T.loc(d.title), 560, Style.mono(), 13, Color(Style.PAPER, 0.75)))
+		cinfo.add_child(Style.para(T.loc(d.title), 560, Style.mono(), 13, Style.PAPER))
 		crow.add_child(cinfo)
 		var cv := Style.vbox(4)
 		var cb := Style.button(T.t("dialog.converse"), "converse-" + d.dialog_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
 		cb.pressed.connect(Game.start_meeting.bind("", d.dialog_id))
 		cv.add_child(cb)
-		cv.add_child(Style.para(_stakes(d), 400, Style.mono(), 12, Color(Style.PAPER, 0.7)))
+		cv.add_child(Style.para(_stakes(d), 400, Style.mono(), 14, Style.PAPER))
 		crow.add_child(cv)
 		cp.add_child(crow)
 		v.add_child(cp)
@@ -355,7 +355,7 @@ static func _candidates(s: Dictionary) -> Control:
 		if not ts.unlocked:
 			continue
 		any = true
-		var p := Style.panel(Color(Style.PAPER, 0.1), 14, Color(Style.PAPER, 0.3), 1)
+		var p := Style.panel(Color(0.07, 0.06, 0.05, 0.82), 14, Color(Style.PAPER, 0.35), 1)
 		p.name = "candidate-" + t.target_id
 		var row := Style.hbox(16)
 		var cp := Style.portrait(t.target_id, 48, -2.0)
@@ -364,7 +364,7 @@ static func _candidates(s: Dictionary) -> Control:
 		var info := Style.vbox(4)
 		info.add_child(Style.label(T.loc(t.name), Style.form(true), 18, Style.PAPER))
 		var status := T.t("dialog.recruited") if ts.recruited else (T.t("dialog.lost") if ts.lost else T.t("dialog.state", {"r": ts.rapport, "a": ts.paranoia}))
-		info.add_child(Style.label(status, Style.mono(), 13, Color(Style.PAPER, 0.75)))
+		info.add_child(Style.label(status, Style.mono(), 13, Style.PAPER))
 		info.custom_minimum_size.x = 560 if cp == null else 496
 		row.add_child(info)
 		if ts.recruited and not ts.lost:
@@ -376,11 +376,11 @@ static func _candidates(s: Dictionary) -> Control:
 				b.pressed.connect(Game.start_meeting.bind(t.target_id))
 				row.add_child(b)
 			else:
-				row.add_child(Style.para(err, 400, Style.mono(), 13, Color("#e2a27f")))
+				row.add_child(Style.para(err, 400, Style.mono(), 13, Color("#f2b994")))
 		p.add_child(row)
 		v.add_child(p)
 	if not any:
-		v.add_child(Style.label(T.t("dialog.empty"), Style.mono(), 15, Color(Style.PAPER, 0.7)))
+		v.add_child(Style.label(T.t("dialog.empty"), Style.mono(), 15, Style.PAPER))
 	# Кандидаты и разговоры — в прокручиваемой области: к концу игры их больше, чем помещается.
 	var scroll := ScrollContainer.new()
 	scroll.name = "candidates-scroll"
@@ -404,7 +404,7 @@ static func _handling_slot(s: Dictionary, c: Dictionary, t: Dictionary) -> Contr
 	if all.is_empty():
 		return box
 	var done: int = all.filter(func(d): return s.get("handled", {}).has(d.dialog_id)).size()
-	box.add_child(Style.label(T.t("dialog.handlingCount", {"n": done, "of": all.size()}), Style.form(), 13, Color(Style.PAPER, 0.75)))
+	box.add_child(Style.label(T.t("dialog.handlingCount", {"n": done, "of": all.size()}), Style.form(), 15, Style.PAPER))
 	var nxt := Meeting.next_handling(s, c, t.target_id)
 	if nxt.is_empty():
 		return box
@@ -417,10 +417,10 @@ static func _handling_slot(s: Dictionary, c: Dictionary, t: Dictionary) -> Contr
 		b.custom_minimum_size.x = 400
 		b.pressed.connect(Game.start_meeting.bind(t.target_id, nxt.dialog_id))
 		box.add_child(b)
-		box.add_child(Style.para(_stakes(nxt), 400, Style.mono(), 12, Color(Style.PAPER, 0.7)))
+		box.add_child(Style.para(_stakes(nxt), 400, Style.mono(), 14, Style.PAPER))
 	else:
-		box.add_child(Style.para(T.t("dialog.handlingNext", {"title": title}), 400, Style.mono(), 12, Color(Style.PAPER, 0.85)))
-		box.add_child(Style.para(err, 400, Style.mono(), 12, Color("#e2a27f")))
+		box.add_child(Style.para(T.t("dialog.handlingNext", {"title": title}), 400, Style.mono(), 14, Style.PAPER))
+		box.add_child(Style.para(err, 400, Style.mono(), 14, Color("#f2b994")))
 	return box
 
 

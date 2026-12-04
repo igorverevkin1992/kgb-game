@@ -111,29 +111,6 @@ static func build() -> Control:
 			tb.add_child(tv)
 			tb.custom_minimum_size = Vector2(420, 64)
 			list.add_child(tb)
-	# Решения резидента — первыми: ждущие решения отмечены красным.
-	for dec in (Decisions.arrived(s, Game.content) if show_decisions else []):
-		var waiting: bool = not s.decisions.has(dec.decision_id)
-		if folder == "new" and not waiting:
-			continue
-		var on: bool = dec.decision_id == Game.inbox_selected
-		var db := Button.new()
-		db.name = "decision-item-" + dec.decision_id
-		db.focus_mode = Control.FOCUS_NONE
-		var dsb := Style.box(Color(Style.STAMP_RED, 0.25 if on else 0.14), Style.STAMP_RED if waiting else Color(0, 0, 0, 0), 0, 0, 10)
-		dsb.border_width_left = 4
-		db.add_theme_stylebox_override("normal", dsb)
-		db.add_theme_stylebox_override("hover", dsb)
-		db.add_theme_stylebox_override("pressed", dsb)
-		db.pressed.connect(Game.select_document.bind(dec.decision_id))
-		var dv := Style.vbox(2)
-		dv.position = Vector2(14, 8)
-		dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dv.add_child(Style.label(T.t("decision.waiting") if waiting else T.t("decision.done"), Style.form(), 13, Color(Style.PAPER, 0.75)))
-		dv.add_child(Style.para(T.loc(dec.title), 390, Style.form(waiting), 17, Style.PAPER))
-		db.add_child(dv)
-		db.custom_minimum_size = Vector2(420, 64)
-		list.add_child(db)
 	for d in docs:
 		var unread: bool = not s.read_cables.has(d.cable_id)
 		var cur: bool = d.cable_id == Game.inbox_selected
@@ -166,6 +143,29 @@ static func build() -> Control:
 		var subj_h := Style.form(unread).get_multiline_string_size(T.loc(d.subject), HORIZONTAL_ALIGNMENT_LEFT, 390, Style.fs(17)).y
 		b.custom_minimum_size.y = maxf(64, subj_h + Style.fs(13) + 30)
 		list.add_child(b)
+	# Решения резидента — в конце списка (так просил автор): ждущие решения отмечены красным.
+	for dec in (Decisions.arrived(s, Game.content) if show_decisions else []):
+		var waiting: bool = not s.decisions.has(dec.decision_id)
+		if folder == "new" and not waiting:
+			continue
+		var on: bool = dec.decision_id == Game.inbox_selected
+		var db := Button.new()
+		db.name = "decision-item-" + dec.decision_id
+		db.focus_mode = Control.FOCUS_NONE
+		var dsb := Style.box(Color(Style.STAMP_RED, 0.25 if on else 0.14), Style.STAMP_RED if waiting else Color(0, 0, 0, 0), 0, 0, 10)
+		dsb.border_width_left = 4
+		db.add_theme_stylebox_override("normal", dsb)
+		db.add_theme_stylebox_override("hover", dsb)
+		db.add_theme_stylebox_override("pressed", dsb)
+		db.pressed.connect(Game.select_document.bind(dec.decision_id))
+		var dv := Style.vbox(2)
+		dv.position = Vector2(14, 8)
+		dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dv.add_child(Style.label(T.t("decision.waiting") if waiting else T.t("decision.done"), Style.form(), 13, Color(Style.PAPER, 0.75)))
+		dv.add_child(Style.para(T.loc(dec.title), 390, Style.form(waiting), 17, Style.PAPER))
+		db.add_child(dv)
+		db.custom_minimum_size = Vector2(420, 64)
+		list.add_child(db)
 	scroll.add_child(list)
 	root.add_child(scroll)
 

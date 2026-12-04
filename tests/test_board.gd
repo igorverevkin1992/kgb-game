@@ -104,3 +104,12 @@ func test_validator_analysis_consistency() -> void:
 	var e2 := H.entries()
 	H.file(e2, "targets/tar_vargas_ellen.json").analysis.correct_access = "nowhere"
 	has_issue(H.errors(e2), "board", "access_options")
+
+
+func test_closed_case_clues_leave_stack() -> void:
+	var s := _week3_evening()
+	var c := H.content()
+	var has_v := func(st): return Campaign.unpinned_clues(st, c).any(func(x): return x.clue_id == "clue_vargas_bank_position")
+	ok(has_v.call(s), "пока Варгас в разработке — сведения в стопке")
+	s.targets[VARGAS].recruited = true
+	ok(not has_v.call(s), "Варгас завербована — сведения о ней из стопки ушли")

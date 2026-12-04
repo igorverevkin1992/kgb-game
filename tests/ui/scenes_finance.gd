@@ -54,6 +54,9 @@ func scene_vargas_full_branch_closes_act() -> void:
 	eq(node("tranche-preview").get_meta("ctr"), 0, "две части по 5 700 — без отчёта")
 	has_text("tranche-preview", "Отчётов 4789 не будет")
 	await shot("finance-tranche")
+	# Колонки журнала прокручиваются: кнопка «Отправить» достижима при любом масштабе текста.
+	var fsc: ScrollContainer = node("finance-agents-scroll")
+	ok(fsc != null and fsc.is_ancestor_of(node("tranche-send")), "калькулятор в прокручиваемой колонке")
 	await press("tranche-send")
 	has_text("promise-" + V, "в пути: " + Fmt.usd(5700))
 	await key(KEY_ESCAPE)
