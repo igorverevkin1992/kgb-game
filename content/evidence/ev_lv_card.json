@@ -1,7 +1,8 @@
 {
   "item_id": "ev_lv_card",
   "act": 2,
-  "week": 10,
+  "week": 9,
+  "cable_id": "cable_lv_w9_report",
   "kind": "card",
   "title": {
     "ru": "Визитка Кэтрин Морроу"

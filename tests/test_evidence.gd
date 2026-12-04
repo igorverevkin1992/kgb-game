@@ -37,3 +37,20 @@ func test_save_roundtrip() -> void:
 	var r := Saves.deserialize(Saves.serialize(s), H.content())
 	ok(r.ok)
 	eq(JSON.stringify(r.state.evidence), JSON.stringify(s.evidence))
+
+
+func test_cable_and_item_arrive_together() -> void:
+	# Рапорт о вещах Сомова (неделя 9) — вещи уже в сейфе; копия записки Варгас — с рапортом «Технаря».
+	var s := H.fresh()
+	s.act = 2
+	s.week = 9
+	var ids: Array = Evidence.arrived(s, H.content()).map(func(it): return it.item_id)
+	ok(ids.has("ev_lv_book") and ids.has("ev_lv_card") and ids.has("ev_lv_photo"), "вещи Сомова — вместе с рапортом")
+	s.act = 1
+	s.week = 3
+	ids = Evidence.arrived(s, H.content()).map(func(it): return it.item_id)
+	ok(ids.has("ev_vargas_memo"), "копия черновика — вместе с рапортом")
+	# Предмет позже своего документа — ошибка проверки контента.
+	var e := H.entries()
+	H.file(e, "evidence/ev_lv_book.json").week = 10
+	ok(H.errors(e).any(func(x): return x.rule == "evidence" and x.message.contains("раньше")), "документ раньше вещдока — ошибка")

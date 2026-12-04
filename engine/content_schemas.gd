@@ -384,6 +384,9 @@ static func _build() -> void:
 		"act": act,
 		"week": Schema.i(1, 80),
 		"requires_flags": Schema.opt(Schema.arr(flag), []),
+		# Документ, который сообщает о предмете («передан в сейф», «копия прилагается»):
+		# предмет обязан лежать в сейфе не позже, чем придёт этот документ.
+		"cable_id": Schema.opt(Schema.s(), ""),
 		"kind": Schema.e(["card", "gift", "photo", "note", "ticket", "book"]),
 		"title": text,
 		"source": text,

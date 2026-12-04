@@ -612,8 +612,21 @@ static func _evidence(ctx: Dictionary) -> void:
 	for cl in c.clues:
 		clues[cl.clue_id] = true
 	var seen := {}
+	var cables := {}
+	for cb in c.cables:
+		cables[cb.cable_id] = cb
 	for it in c.get("evidence", []):
 		var id: String = it.item_id
+		# Документ сообщает о предмете — предмет в сейфе не позже документа и без лишних условий.
+		if str(it.get("cable_id", "")) != "":
+			var cb = cables.get(it.cable_id)
+			if cb == null:
+				_push(ctx, "error", "evidence", "Вещдок ссылается на несуществующий документ «%s»" % it.cable_id, "%s.cable_id" % id, id)
+			else:
+				var late: bool = int(it.act) > int(cb.act) or (int(it.act) == int(cb.act) and int(it.week) > int(cb.week))
+				var extra: Array = it.get("requires_flags", []).filter(func(f): return not cb.get("requires_flags", []).has(f))
+				if late or not extra.is_empty():
+					_push(ctx, "error", "evidence", "Документ «%s» сообщает о вещдоке раньше, чем вещдок попадает в сейф (фаза %d, неделя %d)" % [it.cable_id, cb.act, cb.week], "%s.week" % id, id)
 		for a in c.campaign.acts:
 			if int(a.act) == int(it.act) and (int(it.week) < int(a.weeks.from) or int(it.week) > int(a.weeks.to)):
 				_push(ctx, "error", "evidence", "Неделя вещдока %d вне фазы операции %d" % [it.week, it.act], "%s.week" % id, id)

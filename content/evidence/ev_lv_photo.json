@@ -1,7 +1,8 @@
 {
   "item_id": "ev_lv_photo",
   "act": 2,
-  "week": 10,
+  "week": 9,
+  "cable_id": "cable_lv_w9_report",
   "kind": "photo",
   "title": {
     "ru": "Фотография у фонтана"
