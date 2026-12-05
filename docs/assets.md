@@ -143,13 +143,13 @@ docs/art/desk_photo_source.webp assets/art/desk_photo.webp` (натяжение 
 | Файл | Что | Источник | Лицензия |
 |---|---|---|---|
 | `click.ogg` | щелчок тумблера | Freesound №842480, автор Moulaythami — https://freesound.org/people/Moulaythami/sounds/842480/ | CC0 |
-| `paper.ogg` | шорох бумаги | Freesound №406239, автор _stubb — https://freesound.org/people/_stubb/sounds/406239/ | CC0 |
+| `paper.ogg` | шорох бумаги | Freesound №450043, автор kyles — https://freesound.org/people/kyles/sounds/450043/ | CC0 |
 | `pencil.ogg` | карандаш | Freesound №761665, автор JellyDaisies — https://freesound.org/people/JellyDaisies/sounds/761665/ | CC0 |
-| `stamp.ogg` | удар штампа | Freesound №470710, автор I.fekry — https://freesound.org/people/I.fekry/sounds/470710/ | CC0 |
+| `stamp.ogg` | удар штампа | Freesound №448474, автор eddies2000 — https://freesound.org/people/eddies2000/sounds/448474/ | CC0 |
 | `rotor.ogg` | щелчки механизма («Фиалка») | Freesound №637737, автор kyles — https://freesound.org/people/kyles/sounds/637737/ | CC0 |
-| `teletype.ogg` | телетайп | Freesound №675940, автор craigsmith — https://freesound.org/people/craigsmith/sounds/675940/ | CC0 |
+| `teletype.ogg` | телетайп | Freesound №483336, автор craigsmith — https://freesound.org/people/craigsmith/sounds/483336/ | CC0 |
 | `reel.ogg` | запуск магнитофона | Freesound №331385, автор soundjoao — https://freesound.org/people/soundjoao/sounds/331385/ | CC0 |
-| `room.ogg` | фон кабинета (тихий офис, далёкая улица) | Freesound №135097, автор mzui — https://freesound.org/people/mzui/sounds/135097/ | CC0 |
+| `room.ogg` | фон кабинета (тихий офис, далёкая улица) | Freesound №750799, автор simonjeffery13 — https://freesound.org/people/simonjeffery13/sounds/750799/ | CC0 |
 | `tunnel.ogg` | гул «работ под зданием» (только низы) | Freesound №744562, автор khenshom — https://freesound.org/people/khenshom/sounds/744562/ | CC0 | Бумага шуршит только там,
 где лист берут в руки (выплата, страница эпилога, вещдок из сейфа), а не при каждом переходе.
 Громкость каждой группы игрок настраивает в служебной папке (общая, звуки стола, фон комнаты).
