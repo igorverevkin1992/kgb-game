@@ -49,6 +49,19 @@ static func date(d: Dictionary) -> String:
 	return "%d %s %d г." % [d.day, MONTHS_GEN[d.month - 1], d.year]
 
 
+## Время записи сохранения: в файле — UTC («2026-12-05T10:25:00»), игроку — местное время
+## по-русски: «5 декабря 2026, 13:25». Нераспознанная строка выводится как есть.
+static func saved_at(iso: String) -> String:
+	if iso.length() < 16:
+		return iso
+	var unix := Time.get_unix_time_from_datetime_string(iso.substr(0, 19))
+	if unix <= 0:
+		return iso.replace("T", " ").substr(0, 16)
+	unix += int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d := Time.get_datetime_dict_from_unix_time(unix)
+	return "%d %s %d, %02d:%02d" % [d.day, MONTHS_GEN[d.month - 1], d.year, d.hour, d.minute]
+
+
 ## Фазы операции вместо актов: 1 → «первая», в нужном падеже.
 const ORD_NOM := ["первая", "вторая", "третья", "четвёртая", "пятая"]
 const ORD_GEN := ["первой", "второй", "третьей", "четвёртой", "пятой"]

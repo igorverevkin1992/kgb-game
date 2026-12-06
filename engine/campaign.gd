@@ -145,6 +145,14 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 					return _reject(state, "Задача фазы ещё не выполнена")
 				s.close_requested = true
 
+		"read_cables":
+			# «Отметить прочитанными» во «Входящих»: несколько документов разом.
+			for id in action.get("cable_ids", []):
+				if not s.delivered_cables.has(id):
+					return _reject(state, "Этот документ ещё не поступал")
+				if not s.read_cables.has(id):
+					s.read_cables.append(id)
+
 		"read_cable":
 			if not s.delivered_cables.has(action.cable_id):
 				return _reject(state, "Этот документ ещё не поступал")

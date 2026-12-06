@@ -23,7 +23,7 @@ func _init() -> void:
 			continue
 		var methods: Array = script.get_script_method_list().map(func(m): return m.name).filter(func(n): return n.begins_with("test_"))
 		for m in methods:
-			if filter != "" and not ("%s.%s" % [f, m]).contains(filter):
+			if filter != "" and not Array(filter.split("|")).any(func(part): return ("%s.%s" % [f, m]).contains(part)):  # «a|b» — любой из
 				continue
 			var t = script.new()
 			t.call(m)

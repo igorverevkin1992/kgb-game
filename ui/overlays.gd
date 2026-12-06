@@ -235,7 +235,7 @@ static func service() -> Control:
 
 
 static func _slot_label(info: Dictionary) -> String:
-	var at: String = String(info.saved_at).replace("T", " ").substr(0, 16)
+	var at: String = Fmt.saved_at(String(info.saved_at))
 	var line := "%s · %s · %s — %s" % [Fmt.op_phase(info.act), T.t("calendar.week", {"week": info.week}), T.t("phase." + info.phase), at]
 	if int(info.get("play_seconds", 0)) > 0:
 		line += " · " + T.t("service.playTime", {"time": Fmt.duration(int(info.play_seconds))})
@@ -369,19 +369,20 @@ static func _settings_tab(v: VBoxContainer) -> void:
 	tutrow.add_child(reset)
 	box.add_child(tutrow)
 	box.add_child(Style.para(T.t("settings.tutorialHint"), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
-	box.add_child(_h3(T.t("settings.author")))
-	var arow := Style.hbox(8)
-	var at := Style.button(T.t("settings.on") if Game.settings.get("author", false) else T.t("settings.off"), "author-toggle", Style.INK, Color(0, 0, 0, 0), Style.INK)
-	at.pressed.connect(func(): Game.set_setting("author", not Game.settings.get("author", false)))
-	arow.add_child(at)
-	if OS.has_feature("pc"):
-		var af := Style.button(T.t("settings.authorFolder", {"n": AuthorMode.edits.size()}), "author-folder", Style.INK, Color(0, 0, 0, 0), Style.INK)
-		af.pressed.connect(func():
-			DirAccess.make_dir_recursive_absolute(AuthorMode.DIR)
-			OS.shell_open(ProjectSettings.globalize_path(AuthorMode.DIR)))
-		arow.add_child(af)
-	box.add_child(arow)
-	box.add_child(Style.para(T.t("settings.authorHint", {"key": "Ctrl", "file": "edits.json"}), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
+	if not Game.release_build:  # инструменты плейтеста — не в сборке для магазина
+		box.add_child(_h3(T.t("settings.author")))
+		var arow := Style.hbox(8)
+		var at := Style.button(T.t("settings.on") if Game.settings.get("author", false) else T.t("settings.off"), "author-toggle", Style.INK, Color(0, 0, 0, 0), Style.INK)
+		at.pressed.connect(func(): Game.set_setting("author", not Game.settings.get("author", false)))
+		arow.add_child(at)
+		if OS.has_feature("pc"):
+			var af := Style.button(T.t("settings.authorFolder", {"n": AuthorMode.edits.size()}), "author-folder", Style.INK, Color(0, 0, 0, 0), Style.INK)
+			af.pressed.connect(func():
+				DirAccess.make_dir_recursive_absolute(AuthorMode.DIR)
+				OS.shell_open(ProjectSettings.globalize_path(AuthorMode.DIR)))
+			arow.add_child(af)
+		box.add_child(arow)
+		box.add_child(Style.para(T.t("settings.authorHint", {"key": "Ctrl", "file": "edits.json"}), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
 	box.add_child(_h3(T.t("settings.crt")))
 	var crow := Style.hbox(8)
 	var crt := Style.button(T.t("settings.on") if Game.settings.crt else T.t("settings.off"), "crt-toggle", Style.INK, Color(0, 0, 0, 0), Style.INK)
@@ -408,19 +409,20 @@ static func _settings_tab(v: VBoxContainer) -> void:
 			vb.pressed.connect(Game.set_setting.bind(k, step))
 			row2.add_child(vb)
 		box.add_child(row2)
-	box.add_child(_h3(T.t("settings.telemetry")))
-	var trow := Style.hbox(8)
-	var tb := Style.button(T.t("settings.on") if Game.settings.telemetry else T.t("settings.off"), "telemetry-toggle", Style.INK, Color(0, 0, 0, 0), Style.INK)
-	tb.pressed.connect(func(): Game.set_setting("telemetry", not Game.settings.telemetry))
-	trow.add_child(tb)
-	if OS.has_feature("pc"):
-		var fb := Style.button(T.t("settings.telemetryFolder"), "telemetry-folder", Style.INK, Color(0, 0, 0, 0), Style.INK)
-		fb.pressed.connect(func():
-			DirAccess.make_dir_recursive_absolute(Telemetry.DIR)
-			OS.shell_open(ProjectSettings.globalize_path(Telemetry.DIR)))
-		trow.add_child(fb)
-	box.add_child(trow)
-	box.add_child(Style.para(T.t("settings.telemetryHint", {"key": "[F8]"}), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
+	if not Game.release_build:
+		box.add_child(_h3(T.t("settings.telemetry")))
+		var trow := Style.hbox(8)
+		var tb := Style.button(T.t("settings.on") if Game.settings.telemetry else T.t("settings.off"), "telemetry-toggle", Style.INK, Color(0, 0, 0, 0), Style.INK)
+		tb.pressed.connect(func(): Game.set_setting("telemetry", not Game.settings.telemetry))
+		trow.add_child(tb)
+		if OS.has_feature("pc"):
+			var fb := Style.button(T.t("settings.telemetryFolder"), "telemetry-folder", Style.INK, Color(0, 0, 0, 0), Style.INK)
+			fb.pressed.connect(func():
+				DirAccess.make_dir_recursive_absolute(Telemetry.DIR)
+				OS.shell_open(ProjectSettings.globalize_path(Telemetry.DIR)))
+			trow.add_child(fb)
+		box.add_child(trow)
+		box.add_child(Style.para(T.t("settings.telemetryHint", {"key": "[F8]"}), PANEL_W - 104, Style.mono(), 13, Color(Style.INK, 0.75)))
 	# Сборка и Steam — для отчётов тестеров.
 	var steam_status: String = Game.steam.status if Game.steam != null else "absent"
 	var build := Style.label(T.t("settings.build", {"version": ProjectSettings.get_setting("application/config/version", ""), "platform": Game.platform_name(), "steam": T.t("steam." + steam_status)}), Style.mono(), 12, Color(Style.INK, 0.6))

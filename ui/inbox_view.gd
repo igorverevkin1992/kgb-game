@@ -25,6 +25,13 @@ static func in_folder(folder: String, d: Dictionary, s: Dictionary) -> bool:
 	return FOLDER_KINDS.get(folder, []).has(d.kind)
 
 
+## Документ, в котором ничего не нужно делать: нет неотмеченных сведений, резолюции и ответа.
+static func quiet(d: Dictionary, s: Dictionary) -> bool:
+	if _awaits(d, s) or not Campaign.untaken_chunks(s, Game.content, d.cable_id).is_empty():
+		return false
+	return not (d.get("reply") != null and not s.get("replies", {}).has(d.cable_id))
+
+
 ## Документ ждёт резолюции заместителя резидента.
 static func _awaits(d: Dictionary, s: Dictionary) -> bool:
 	return d.get("resolution") != null and not s.get("resolutions", {}).has(d.cable_id)
@@ -70,6 +77,14 @@ static func build() -> Control:
 		var tb := Style.button(label, "inbox-folder-" + f, Style.INK if on else Style.PAPER, Style.PAPER if on else Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.5), 13)
 		tb.pressed.connect(Game.set_inbox_folder.bind(f))
 		tabs.add_child(tb)
+	# «Отметить прочитанными»: только то, где делать нечего, — без неотмеченных сведений,
+	# резолюций и писем, ждущих ответа (они остаются новыми).
+	var plain: Array = docs.filter(func(d): return not s.read_cables.has(d.cable_id) and quiet(d, s)).map(func(d): return d.cable_id)
+	if not plain.is_empty():
+		var mr := Style.button(T.t("inbox.markRead", {"n": plain.size()}), "inbox-mark-read", Color(Style.PAPER, 0.85), Color(0, 0, 0, 0.15), Color(Style.PAPER, 0.35), 13)
+		mr.tooltip_text = T.t("inbox.markReadHint")
+		mr.pressed.connect(Game.dispatch.bind({"type": "read_cables", "cable_ids": plain}))
+		tabs.add_child(mr)
 	root.add_child(tabs)
 
 	var scroll := ScrollContainer.new()

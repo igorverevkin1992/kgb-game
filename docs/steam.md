@@ -12,9 +12,9 @@
 3. **Облачные сохранения (Steam Auto-Cloud)** — Steamworks → Steam Cloud → Root: `WinAppDataRoaming`,
    Subdirectory: `GodShpionov/saves`, Pattern: `*.json`. (Журнал плейтеста `telemetry/` в облако
    не нужен.)
-4. **Depot**: содержимое `build/windows/` без `steam_appid.txt`: `GodShpionov.exe`, `steam_api64.dll`.
-5. **Демоверсия** — отдельное приложение Steam: depot из `build/windows-demo/` (без
-   `steam_appid.txt`), App ID полной игры — в `project.godot` (`steam/full_app_id`), тогда на экране
+4. **Depot**: релизная сборка `tools/export.sh release` → `build/release/` (`GodShpionov.exe`,
+   `steam_api64.dll`; без `steam_appid.txt`, режима правки текстов и журнала плейтеста).
+5. **Демоверсия** — отдельное приложение Steam: depot из `build/release-demo/`, App ID полной игры — в `project.godot` (`steam/full_app_id`), тогда на экране
    «Конец демоверсии» появится кнопка «Добавить полную игру в список желаемого». Страница, капсулы,
    трейлер и Next Fest — `docs/store/README.md`.
 

@@ -135,8 +135,8 @@ static func _meeting(s: Dictionary) -> Control:
 	var trumps := Meeting.available_trumps(s, c, m)
 	# Много сведений из дела — стенограмма короче, чтобы тоны и кнопки остались на экране.
 	var shown_trumps: int = trumps.size() if topics else 0
-	var base_h := 250 if Meeting.is_agreement(d) else 270
-	v.add_child(_transcript(d, m.lines, maxi(150, base_h - maxi(0, shown_trumps - 2) * 22), -1))
+	var base_h := 200 if Meeting.is_agreement(d) else 220
+	v.add_child(_transcript(d, m.lines, maxi(130, base_h - maxi(0, shown_trumps - 2) * 22), -1))
 
 	if topics and not trumps.is_empty():
 		v.add_child(Style.label(T.t("dialog.trumps"), Style.form(true), 14, Color(Style.PAPER, 0.85)))

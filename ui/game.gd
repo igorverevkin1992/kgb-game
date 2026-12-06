@@ -14,7 +14,7 @@ var state: Dictionary = {}
 var storage = null
 ## Отладка: стол как в акте N (на сам движок не влияет).
 var debug_act := 0
-const DEFAULT_SETTINGS := {"text_scale": 1.0, "instant_text": false, "crt": true, "fullscreen": false, "vol_master": 80, "vol_sfx": 80, "vol_ambient": 50, "telemetry": true,
+const DEFAULT_SETTINGS := {"text_scale": 1.0, "instant_text": false, "crt": true, "fullscreen": true, "vol_master": 80, "vol_sfx": 80, "vol_ambient": 50, "telemetry": true,
 	"tutorial": true, "tutorial_ack": [], "help_seen": [], "author": false}
 const VOLUME_STEPS := [0, 25, 50, 80, 100]
 var settings := DEFAULT_SETTINGS.duplicate(true)
@@ -25,6 +25,9 @@ var demo_build := OS.has_feature("demo")
 ## Сборка для VK Play (признак vkplay): Steam работает через «Эмуляцию Steam» VK Play, ссылки на
 ## магазин ведут на страницу VK Play.
 var vkplay_build := OS.has_feature("vkplay")
+## Сборка для магазина (tools/export.sh release): без инструментов плейтеста — режима правки
+## текстов, журнала плейтеста и F8. В сборке для тестеров и в редакторе они есть.
+var release_build := OS.has_feature("release")
 ## Steam (GodotSteam в Windows-сборке; без него — заглушка) и журнал плейтеста.
 var steam: SteamBridge = null
 var telemetry: Telemetry = null
@@ -164,7 +167,7 @@ func close_phase_card() -> void:
 
 func _start_telemetry() -> void:
 	_sync_ambient()
-	telemetry.enabled = bool(settings.telemetry)
+	telemetry.enabled = bool(settings.telemetry) and not release_build
 	telemetry.start_session(state, view)
 
 
@@ -177,6 +180,7 @@ func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	_play_acc = 0.0
 	demo_build = false
 	vkplay_build = false
+	release_build = false
 	settings = DEFAULT_SETTINGS.duplicate(true)
 	menu_open = false
 	menu_page = ""
@@ -185,6 +189,7 @@ func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	settings.instant_text = true
 	settings.tutorial = false  # старые сценарии без обучения; сценарии обучения включают его сами
 	settings.telemetry = false  # тесты не пишут журнал плейтеста
+	settings.fullscreen = false  # сценарии снимают экран в окне 1600×900
 	if telemetry != null:
 		telemetry.enabled = false
 	notice = ""
@@ -536,6 +541,10 @@ func menu_load(slot: String) -> void:
 
 ## Правки автора применяются всегда (если есть); пометки источников — когда режим включён.
 func _prepare_author() -> void:
+	if release_build:
+		settings.author = false
+		T.track = false
+		return
 	AuthorMode.load_edits()
 	if settings.get("author", false) or not AuthorMode.edits.is_empty():
 		AuthorMode.prepare(content)
@@ -612,7 +621,7 @@ func sfx(name: String) -> void:
 
 ## F8: «застрял здесь» — отметка в журнале плейтеста с местом в игре.
 func mark_stuck() -> void:
-	if telemetry == null:
+	if telemetry == null or release_build:
 		return
 	telemetry.stuck(state, view)
 	show_notice(T.t("telemetry.marked") if telemetry.enabled else T.t("telemetry.off"))
@@ -642,14 +651,29 @@ func set_setting(key: String, value: Variant) -> void:
 func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless" or OS.has_feature("web"):
 		return
-	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.get("fullscreen", false) else DisplayServer.WINDOW_MODE_WINDOWED
+	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.get("fullscreen", true) else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != want:
 		DisplayServer.window_set_mode(want)
+	if want == DisplayServer.WINDOW_MODE_WINDOWED:
+		_fit_window()
+
+
+## Окно не больше экрана: на ноутбуке 1366×768 или с панелью задач окно 1600×900 не помещается —
+## уменьшаем с теми же пропорциями и ставим по центру свободной области экрана.
+func _fit_window() -> void:
+	var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	if area.size.x <= 0 or area.size.y <= 0:
+		return
+	var base := Vector2(1600, 900)
+	var k: float = minf(1.0, minf(area.size.x * 0.94 / base.x, (area.size.y - 40) * 0.94 / base.y))
+	var size := Vector2i(base * k)
+	DisplayServer.window_set_size(size)
+	DisplayServer.window_set_position(area.position + (area.size - size) / 2)
 
 
 ## Alt+Enter — полный экран / окно.
 func toggle_fullscreen() -> void:
-	set_setting("fullscreen", not settings.get("fullscreen", false))
+	set_setting("fullscreen", not settings.get("fullscreen", true))
 
 
 func _apply_volumes() -> void:
@@ -987,7 +1011,7 @@ func _load_settings() -> void:
 			settings.text_scale = sc
 		settings.instant_text = r.data.get("instant_text", false) == true
 		settings.crt = r.data.get("crt", true) == true
-		settings.fullscreen = r.data.get("fullscreen", false) == true
+		settings.fullscreen = r.data.get("fullscreen", true) == true
 		settings.telemetry = r.data.get("telemetry", true) == true
 		settings.tutorial = r.data.get("tutorial", true) == true
 		settings.author = r.data.get("author", false) == true

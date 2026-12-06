@@ -123,7 +123,7 @@
     "inspector_trust_below": 35
   },
   "text_budget": {
-    "max_words": 62000,
+    "max_words": 65000,
     "target_min_words": 45000,
     "branch_share_max": 0.1
   }

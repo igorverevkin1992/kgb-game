@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Сборки игры: tools/export.sh windows | demo | vkplay | web | all
+# Сборки игры: tools/export.sh windows | demo | release | vkplay | web | all
+#   release → build/release/ и build/release-demo/: сборки для Steam (признак release — без режима
+#   правки текстов, журнала плейтеста и F8; steam_appid.txt не кладётся: App ID даёт сам Steam).
 #   windows → build/windows/GodShpionov.exe, demo → build/windows-demo/GodShpionovDemo.exe
 #   (признак demo: кампания заканчивается после фазы campaign.demo.last_act), web → build/web/,
 #   vkplay → build/vkplay/ и build/vkplay-demo/ (признак vkplay: «Эмуляция Steam» VK Play — в
@@ -30,12 +32,14 @@ use_steam_template() {
   fi
 }
 
-build_windows() {  # пресет, папка, файл [App ID]
+build_windows() {  # пресет, папка, файл [App ID | none]
   mkdir -p "$2"
+  rm -f "$2/steam_appid.txt"
   if [ -n "$steam_tpl" ]; then
     cp "$(dirname "$steam_tpl")/steam_api64.dll" "$2/"
     # Для проверки Steam Overlay без своей страницы в Steam: тестовое приложение Valve «Spacewar» (480).
-    echo "${4:-480}" > "$2/steam_appid.txt"
+    # Сборке для магазина файл не нужен: игру запускает Steam со своим App ID.
+    [ "${4:-480}" != none ] && echo "${4:-480}" > "$2/steam_appid.txt"
   fi
   timeout 600 "$G" --headless --path . --export-release "$1" "$2/$3" 2>&1 | grep -vE "audio|   at: " | tail -5 || true
   [ -f "$2/$3" ] && ls -la "$2/" || code=1
@@ -46,6 +50,17 @@ if [ "$what" = windows ] || [ "$what" = demo ] || [ "$what" = all ]; then
   if [ "$what" != demo ]; then build_windows "Windows Desktop" build/windows GodShpionov.exe; fi
   if [ "$what" != windows ]; then build_windows "Windows Demo" build/windows-demo GodShpionovDemo.exe; fi
   [ -f "$preset.bak" ] && mv -f "$preset.bak" "$preset"
+  trap - EXIT
+fi
+if [ "$what" = release ]; then
+  use_steam_template
+  [ -f "$preset.bak" ] || cp "$preset" "$preset.bak"
+  trap 'mv -f export_presets.cfg.bak export_presets.cfg' EXIT
+  # Признак release — только на время сборки (в репозитории пресеты для тестеров).
+  sed -i 's/^custom_features=""$/custom_features="release"/; s/^custom_features="demo"$/custom_features="demo,release"/' "$preset"
+  build_windows "Windows Desktop" build/release GodShpionov.exe none
+  build_windows "Windows Demo" build/release-demo GodShpionovDemo.exe none
+  mv -f "$preset.bak" "$preset"
   trap - EXIT
 fi
 if [ "$what" = vkplay ] || [ "$what" = all ]; then

@@ -60,8 +60,13 @@ static func form(bold := false) -> Font:
 
 
 ## Размер шрифта с учётом настройки «Размер текста».
+## Самый мелкий текст в сцене 1600×900: на ноутбуке 1366×768 он ужмётся примерно до 12 пикселей —
+## мельче читать трудно (аудит, декабрь 2026).
+const MIN_SIZE := 14
+
+
 static func fs(size: int) -> int:
-	return int(round(size * text_scale))
+	return int(round(maxi(size, MIN_SIZE) * text_scale))
 
 
 static func label(text: String, font: Font = null, size := 16, color := PAPER, scalable := true) -> Label:
@@ -69,8 +74,17 @@ static func label(text: String, font: Font = null, size := 16, color := PAPER, s
 	l.text = text
 	l.add_theme_font_override("font", font if font != null else form())
 	l.add_theme_font_size_override("font_size", fs(size) if scalable else size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_color", readable(color))
 	return l
+
+
+## Текст не бледнее MIN_ALPHA: приглушённые подписи и закрытые пункты остаются заметно тусклее
+## обычных, но читаются (аудит, декабрь 2026). Полностью прозрачный текст (a = 0) не трогаем.
+const MIN_ALPHA := 0.62
+
+
+static func readable(c: Color) -> Color:
+	return Color(c, MIN_ALPHA) if c.a > 0.0 and c.a < MIN_ALPHA else c
 
 
 ## Текст с переносом по ширине.
@@ -108,7 +122,7 @@ static func button(text: String, name := "", fg := PAPER, bg := Color(0, 0, 0, 0
 	b.add_theme_font_size_override("font_size", fs(size))
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(state, fg)
-	b.add_theme_color_override("font_disabled_color", Color(fg, 0.35))
+	b.add_theme_color_override("font_disabled_color", Color(fg, 0.55))
 	b.add_theme_stylebox_override("normal", box(bg, border, 1, 0, 8))
 	b.add_theme_stylebox_override("hover", box(Color(bg.lightened(0.15), maxf(bg.a, 0.35)), border, 1, 0, 8))
 	b.add_theme_stylebox_override("pressed", box(Color(fg, 0.25), border, 1, 0, 8))

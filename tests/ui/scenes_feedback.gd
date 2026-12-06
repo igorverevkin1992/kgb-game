@@ -85,6 +85,22 @@ func scene_inbox_folders() -> void:
 	await shot("inbox-folders")
 
 
+## «Отметить прочитанными»: документы без дела становятся прочитанными, письма без ответа — нет.
+func scene_inbox_mark_read() -> void:
+	await start(QUIET + QUIET, false)
+	await key(KEY_7)
+	ok(exists("inbox-mark-read"), "кнопка есть, пока есть непрочитанное")
+	await press("inbox-mark-read")
+	var s: Dictionary = Game.state
+	for id in s.delivered_cables:
+		var d := Campaign.cable_by_id(Game.content, id)
+		if d.kind == "directive":
+			continue
+		if not s.read_cables.has(id):
+			ok(not InboxView.quiet(d, s), "непрочитанным остался только документ с делом: " + id)
+	ok(s.delivered_cables.any(func(id): return not s.read_cables.has(id) and not Campaign.untaken_chunks(s, Game.content, id).is_empty()), "документ с неотмеченными сведениями остался новым")
+
+
 func scene_centre_task() -> void:
 	var s := H.run(H.with_tasks(), QUIET)
 	Game.reset_for_test(s)

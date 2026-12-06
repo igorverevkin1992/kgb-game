@@ -22,7 +22,7 @@ func _ready() -> void:
 			failed.append("%s: не компилируется" % f)
 			continue
 		for m in script.get_script_method_list().map(func(x): return x.name).filter(func(n): return n.begins_with("scene_")):
-			if filter != "" and not ("%s.%s" % [f, m]).contains(filter):
+			if filter != "" and not Array(filter.split("|")).any(func(part): return ("%s.%s" % [f, m]).contains(part)):  # «a|b» — любой из
 				continue
 			var t: UiTest = script.new()
 			t.setup(get_tree(), main)

@@ -26,9 +26,10 @@ macOS и Linux не делаем. Движок: **Godot 4.7 (GDScript, ренд�
 
 ```
 tools/validate.sh            # проверка контента (--dir=путь, --en — напомнить о переводе, --words — объём текста)
-tools/test.sh [фильтр]       # unit-тесты движка (tests/test_*.gd), headless
+tools/test.sh [фильтр]       # unit-тесты движка (tests/test_*.gd), headless; фильтр «a|b» — несколько
 tools/ui-test.sh [фильтр]    # сценарии интерфейса под Xvfb + OpenGL, скриншоты в build/screens/
 tools/export.sh windows|web|all   # build/windows/GodShpionov.exe (+ Steam), build/web/
+tools/export.sh release      # релиз: build/release, build/release-demo (без автора, журнала и steam_appid.txt)
 tools/telemetry-report.sh [папка] # сводка журналов плейтеста (session-*.jsonl)
 tools/balance.sh             # балансный прогон: автоигрок проходит кампанию тремя стратегиями
 tools/store-shots.sh         # скриншоты для магазинов 1920×1080 → build/store/screenshots/
@@ -80,7 +81,7 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
     изменение → сигнал `changed`, `main.gd` перестраивает экран целиком (это миллисекунды).
   - Имена узлов = прежние testid: `desk-object-<view>`, `module-panel-<view>`, `edge-<view>`,
     `calendar-week`, `report-truth`, `site-<id>`, `stop-<id>` и т. д. Тесты ищут по ним.
-  - `desk_view.gd` (кабинет), `calendar.gd`, `module_view.gd` (рамка + край стола, клавиши 1–7,
+  - `desk_view.gd` (кабинет), `calendar.gd`, `module_view.gd` (рамка + край стола, клавиши 1–9,
     Esc), `inbox_view.gd` + `document_view.gd` (бланк / вырезка / перехват), `shells.gd`
     (оболочки модулей), `board_view.gd` (доска мотивов: стопка улик, ячейки Д/И/К/Э как
     DropZone с drag&drop и кликом, заключение тройкой, подсказки), `map_canvas.gd` + `map_module.gd` (карта, «Сбор» →
@@ -232,6 +233,13 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
 - Сохранения: `FileStorage.write` — через временный файл, прежний — копия `<слот>.bak`; `load_slot`
   берёт копию, если основной файл повреждён (`restored`); `Game.save_notice` — строка в меню, «Продолжить»
   при повреждённом автосохранении не начинает новую игру. Срок ответа на письмо — от недели прихода.
+- Читаемость и окно (аудит, декабрь 2026): `Style.MIN_SIZE` (14) — нижний предел шрифта в `Style.fs()`,
+  `Style.readable(c)` (`MIN_ALPHA` 0,62) — нижний предел непрозрачности текста в `Style.label`; полный
+  экран по умолчанию, в окне — `Game._fit_window` (1600×900 вписывается в экран). Даты сохранений — местное
+  время (`Fmt.saved_at`). «Входящие» — кнопка `inbox-mark-read` (действие `read_cables`; без дела —
+  `InboxView.quiet`). Релизная сборка — признак `release` (`Game.release_build`, `tools/export.sh release`):
+  без режима правки текстов и журнала плейтеста. Иконка — `tools/icon-build.py` → `assets/icon/`
+  (`icon.png` для проекта, `icon.ico` в .exe через `modify_resources`). Потолок объёма — 65 000 слов.
 - Сюжетные линии: документы по условию `cable.requires_flags` (приходят утром после флага);
   разговоры не с кандидатами `kind: "conversation"` (`person`, `requires {act, week, flags}`,
   `start_rapport`, итоги с `flag_set`, рисками, Доверием), список — на магнитофоне;
