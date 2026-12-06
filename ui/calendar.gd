@@ -54,7 +54,9 @@ static func build() -> Control:
 	var c := Style.vbox(6)
 	c.position = Vector2(172, 0)
 	c.custom_minimum_size = Vector2(COL_W, 0)
-	c.add_child(Style.para(T.t("phase.%s.hint" % s.phase), COL_W, Style.mono(), 12, Color(Style.PAPER, 0.75)))
+	# Подсказка дня уступает место строке о выполненной задаче фазы (колонка не длиннее стены).
+	if not s.goal_reached:
+		c.add_child(Style.para(T.t("phase.%s.hint" % s.phase), COL_W, Style.mono(), 12, Color(Style.PAPER, 0.75)))
 	if s.phase == "night":
 		# Быстрое донесение «как есть» или шифрограмма на «Фиалке» (приукрасить, умолчать, запрос).
 		var tb := Style.button(T.t("report.truth"), "report-truth", Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.55), 13)
@@ -70,6 +72,20 @@ static func build() -> Control:
 		var nb := Style.button(T.t("calendar.next", {"next": T.t("phase." + Campaign.NEXT_PHASE[s.phase]).to_lower()}), "advance-phase", Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.55), 13)
 		nb.pressed.connect(Game.dispatch.bind({"type": "advance_phase"}))
 		c.add_child(nb)
+	# Задача фазы выполнена: фаза идёт до последней недели, доложить о завершении можно раньше.
+	if s.goal_reached:
+		if s.get("close_requested", false):
+			c.add_child(Style.para(T.t("calendar.closing"), COL_W, Style.mono(), 12, Color("#a9c89c")))
+			var cc := Style.button(T.t("calendar.closeCancel"), "close-act-cancel", Color(Style.PAPER, 0.85), Color(0, 0, 0, 0.15), Color(Style.PAPER, 0.35), 13)
+			cc.pressed.connect(Game.cancel_close_act)
+			c.add_child(cc)
+		else:
+			var done := Style.para(T.t("calendar.goalDone", {"week": Campaign.current_act_def(s, Game.content).get("weeks", {}).get("to", s.week)}), COL_W, Style.mono(), 12, Color("#a9c89c"))
+			done.name = "calendar-goal-done"
+			c.add_child(done)
+			var cl := Style.button(T.t("calendar.close"), "close-act", Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.55), 13)
+			cl.pressed.connect(Game.open_close_preview)
+			c.add_child(cl)
 	var ab := Style.button(T.t("analyst.open"), "analyst-toggle", Color(Style.PAPER, 0.85), Color(0, 0, 0, 0.15), Color(Style.PAPER, 0.35), 13)
 	ab.pressed.connect(Game.toggle_analyst)
 	c.add_child(ab)

@@ -432,6 +432,41 @@ static func _settings_tab(v: VBoxContainer) -> void:
 
 # ——— Смена фаз операции ———
 
+## «Доложить о завершении фазы»: что останется непрожитым — решения, задания Центра, разговоры
+## и документы оставшихся недель (те же правила, что у движка, Campaign.skipped_if_closed).
+static func close_act() -> Control:
+	var o := _overlay("close-act-sheet")
+	var v: VBoxContainer = o[1]
+	var s: Dictionary = Game.state
+	var sk := Campaign.skipped_if_closed(s, Game.content)
+	_title(v, T.t("close.title", {"phase": Fmt.op_phase_named(int(s.act), Game.content)}), T.t("close.stamp"))
+	v.add_child(Style.para(T.t("close.text", {"weeks": sk.weeks}), PANEL_W - 104, Style.mono(), 15, Style.INK))
+	var empty: bool = sk.decisions.is_empty() and sk.tasks.is_empty() and sk.conversations.is_empty() and sk.cables == 0
+	if empty:
+		v.add_child(Style.para(T.t("close.nothing"), PANEL_W - 104, Style.mono(), 15, Style.INK))
+	else:
+		var lst := Style.vbox(4)
+		lst.name = "close-skipped"
+		for d in sk.decisions:
+			lst.add_child(Style.para(T.t("close.decision", {"title": T.loc(d.title), "week": int(d.trigger.week)}), PANEL_W - 104, Style.mono(), 14, Style.STAMP_RED))
+		for t in sk.tasks:
+			lst.add_child(Style.para(T.t("close.task", {"title": T.loc(t.title), "week": int(t.week)}), PANEL_W - 104, Style.mono(), 14, Style.STAMP_RED))
+		for d in sk.conversations:
+			lst.add_child(Style.para(T.t("close.conversation", {"name": T.loc(Meeting.person_name(Game.content, d))}), PANEL_W - 104, Style.mono(), 14, Style.INK))
+		if sk.cables > 0:
+			lst.add_child(Style.para(T.t("close.cables", {"n": sk.cables}), PANEL_W - 104, Style.mono(), 14, Style.INK))
+		v.add_child(lst)
+	var row := Style.hbox(12)
+	var go := Style.paper_button(T.t("close.confirm"), "close-act-confirm")
+	go.pressed.connect(Game.confirm_close_act)
+	row.add_child(go)
+	var back := Style.paper_button(T.t("close.back"), "close-act-back")
+	back.pressed.connect(Game.close)
+	row.add_child(back)
+	v.add_child(row)
+	return o[0]
+
+
 static func phase_card(done_act: int) -> Control:
 	var o := _overlay("phase-card", false)
 	var v: VBoxContainer = o[1]

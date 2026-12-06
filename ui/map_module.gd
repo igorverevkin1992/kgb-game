@@ -243,7 +243,7 @@ static func _cue_text(tag: String, stop := 0) -> String:
 ## Графики наружки от агента в ФБР: видно, будет ли хвост на этом выходе.
 static func _schedule_note(op: Dictionary) -> String:
 	if op.has("meeting_dialog"):
-		return T.t("sdr.meeting.chance", {"p": Meeting.exit_tail_chance(Game.state, Game.content)})
+		return T.t("sdr.meeting.chance", {"p": Meeting.exit_tail_chance(Game.state, Game.content), "mole": int(Game.content.balance.meeting.get("exit_tail_mole_hunt", 15))})
 	var s: Dictionary = Game.state
 	var src := ""
 	for t in Game.content.targets:
@@ -487,7 +487,10 @@ static func _time_picker(draft: Dictionary) -> Control:
 	box.name = "time-picker"
 	box.add_child(Style.label(T.t("sdr.time.title").to_upper(), Style.form(true), 14, Color(Style.PAPER, 0.8)))
 	var row := Style.hbox(6)
+	var fixed: String = op.get("time", "")
 	for t in Paperwork.TIMES:
+		if fixed != "" and t != fixed:
+			continue
 		var heat := Paperwork.exit_heat(s, Game.content, op, draft.stops, t)
 		var on: bool = t == cur
 		var b := Style.button("%s\n%s" % [T.t("sdr.time." + t).capitalize(), T.t("sdr.time.heat", {"n": _signed(int(heat.total))})], "time-" + t,
@@ -496,6 +499,8 @@ static func _time_picker(draft: Dictionary) -> Control:
 		b.pressed.connect(Game.set_map_time.bind(t))
 		row.add_child(b)
 	box.add_child(row)
+	if fixed != "":
+		box.add_child(_note(T.t("sdr.time.fixed", {"time": T.t("sdr.time." + fixed)})))
 	var parts: Array = Paperwork.exit_heat(s, Game.content, op, draft.stops, cur).parts
 	for p in parts:
 		box.add_child(Style.para("• %s: %s" % [p.label, _signed(int(p.delta))], PANEL_W, Style.mono(), 12, Color(Style.PAPER, 0.8)))

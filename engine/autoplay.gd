@@ -75,6 +75,10 @@ static func _week(ctx: Dictionary) -> void:
 			if int(r.granted.get("fund_usd", 0)) > 0 and Cipher.would_grant(ctx.s, r):
 				req = r.request_id
 				break
+	# Задача фазы выполнена: осторожный проживает фазу до конца (весь сюжет), остальные
+	# сразу докладывают о завершении.
+	if ctx.s.goal_reached and ctx.st != "careful":
+		_do(ctx, {"type": "close_act"})
 	ctx.snapshots.append({"act": int(ctx.s.act), "week": int(ctx.s.week), "risks": ctx.s.risks.duplicate(), "trust": int(ctx.s.centre_trust), "fund": int(ctx.s.fund_usd)})
 	if not _do(ctx, {"type": "submit_report", "report": "truth", "request": req}):
 		if not _do(ctx, {"type": "submit_report", "report": "truth"}):

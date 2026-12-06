@@ -13,6 +13,9 @@ const AUTOSAVE := "autosave"
 const MANUAL_SLOTS := ["manual-1", "manual-2", "manual-3"]
 const MAX_CHECKPOINTS := 12
 const CHECKPOINT_INDEX := "checkpoints"
+## Резервная копия слота: предыдущая запись (слот + BACKUP). Если основной файл повреждён
+## (сбой питания посреди записи), загрузка берёт копию — теряется одно последнее действие.
+const BACKUP := ".bak"
 
 
 class MemoryStorage:
@@ -20,9 +23,12 @@ class MemoryStorage:
 	func read(slot: String) -> String:
 		return data.get(slot, "")
 	func write(slot: String, text: String) -> void:
+		if data.has(slot):
+			data[slot + BACKUP] = data[slot]
 		data[slot] = text
 	func remove(slot: String) -> void:
 		data.erase(slot)
+		data.erase(slot + BACKUP)
 
 
 class FileStorage:
@@ -33,12 +39,31 @@ class FileStorage:
 	func read(slot: String) -> String:
 		var f := FileAccess.open(dir.path_join(slot + ".json"), FileAccess.READ)
 		return f.get_as_text() if f != null else ""
+	## Запись без риска испортить сохранение: текст — во временный файл, прежний файл
+	## становится резервной копией, временный — основным. Сбой на любом шаге оставляет
+	## целым либо прежний файл, либо копию.
 	func write(slot: String, text: String) -> void:
-		var f := FileAccess.open(dir.path_join(slot + ".json"), FileAccess.WRITE)
-		if f != null:
-			f.store_string(text)
+		var path := dir.path_join(slot + ".json")
+		var tmp := dir.path_join(slot + ".tmp")
+		var f := FileAccess.open(tmp, FileAccess.WRITE)
+		if f == null:
+			push_warning("[сохранение] не удалось открыть %s" % tmp)
+			return
+		f.store_string(text)
+		f.close()
+		var check := FileAccess.get_file_as_string(tmp)
+		if check.length() != text.length():
+			push_warning("[сохранение] запись %s не удалась" % tmp)
+			return
+		var bak := dir.path_join(slot + BACKUP + ".json")
+		if FileAccess.file_exists(path):
+			if FileAccess.file_exists(bak):
+				DirAccess.remove_absolute(bak)
+			DirAccess.rename_absolute(path, bak)
+		DirAccess.rename_absolute(tmp, path)
 	func remove(slot: String) -> void:
 		DirAccess.remove_absolute(dir.path_join(slot + ".json"))
+		DirAccess.remove_absolute(dir.path_join(slot + BACKUP + ".json"))
 
 
 static func serialize(state: Dictionary, saved_at := "") -> String:
@@ -170,7 +195,7 @@ static func _state_spec() -> Dictionary:
 		"site_visits": {"type": "dict", "of": Schema.i(0)},
 		"week_failures": Schema.i(0), "week_field_activity": {"type": "bool"},
 		"lies": Schema.arr(Schema.obj({"week": Schema.i(), "kind": Schema.e(["embellished", "silence"])})),
-		"goal_reached": {"type": "bool"}, "rng": Schema.i(0),
+		"goal_reached": {"type": "bool"}, "close_requested": Schema.opt({"type": "bool"}, false), "rng": Schema.i(0),
 		"pinned": Schema.arr(Schema.obj({"clue_id": Schema.s(), "target_id": Schema.s(), "axis": Schema.s()})),
 		"analysis": {"type": "dict", "of": Schema.obj({"approved": {"type": "bool"}, "attempts": Schema.i(0), "wrong": Schema.i(-1, 3), "hint_level": Schema.i(0, 3)})},
 		"verified": {"type": "dict", "of": Schema.e(["accept", "query"])},
@@ -201,7 +226,7 @@ static func _state_spec() -> Dictionary:
 # ——— Слоты и чекпоинты ———
 
 static func slot_info(storage, slot: String, content: Dictionary) -> Dictionary:
-	var r := deserialize(storage.read(slot), content)
+	var r := load_slot(storage, slot, content)
 	if not r.ok:
 		return {}
 	var s: Dictionary = r.state
@@ -209,8 +234,18 @@ static func slot_info(storage, slot: String, content: Dictionary) -> Dictionary:
 		"ironman": Campaign.is_ironman(s), "ended": s.ending != null, "play_seconds": int(s.get("play_seconds", 0))}
 
 
+## Загрузка слота; основной файл повреждён или пропал посреди записи — резервная копия
+## (тогда restored = true и main_error — что было с основным файлом).
 static func load_slot(storage, slot: String, content: Dictionary) -> Dictionary:
-	return deserialize(storage.read(slot), content)
+	var r := deserialize(storage.read(slot), content)
+	if r.ok:
+		return r
+	var b := deserialize(storage.read(slot + BACKUP), content)
+	if b.ok:
+		b.restored = true
+		b.main_error = r.error
+		return b
+	return r
 
 
 static func list_checkpoints(storage) -> Array:

@@ -176,3 +176,38 @@ func _counts(obs: Array) -> Dictionary:
 		for tag in seen:
 			m[tag] = m.get(tag, 0) + 1
 	return m
+
+
+## Задача фазы выполнена — фаза не закрывается сама: идёт до последней недели, если резидент
+## не доложит о завершении раньше. Перед докладом видно, что останется непрожитым.
+func test_phase_runs_until_reported() -> void:
+	var c := H.content()
+	var s := H.fresh()
+	ok(Campaign.dispatch(s, c, {"type": "close_act"}).error != "", "без выполненной задачи докладывать не о чем")
+	s.week = 3
+	s.phase = "night"
+	s.goal_reached = true
+	var r := Campaign.dispatch(H.auto_decide(s), c, H.report("truth"))
+	eq(r.error, "")
+	eq([r.state.act, r.state.week], [1, 4], "задача выполнена, но фаза идёт дальше")
+	ok(not r.events.any(func(e): return e.type == "act_completed"), "фаза не засчитана без доклада")
+	var sk := Campaign.skipped_if_closed(r.state, c)
+	eq(sk.weeks, 2, "до конца фазы — недели 5 и 6")
+	ok(sk.decisions.any(func(d): return d.decision_id == "dec_a1_journalist"), "решение пятой недели будет пропущено")
+	ok(sk.cables > 0, "документы оставшихся недель")
+	# Доклад подан и отозван, потом подан снова: фаза закрывается в воскресенье.
+	var s2: Dictionary = Campaign.dispatch(r.state, c, {"type": "close_act"}).state
+	ok(s2.close_requested)
+	s2 = Campaign.dispatch(s2, c, {"type": "close_act", "cancel": true}).state
+	ok(not s2.close_requested, "доклад о завершении можно отозвать")
+	s2 = Campaign.dispatch(s2, c, {"type": "close_act"}).state
+	s2.phase = "night"
+	var done := Campaign.dispatch(H.auto_decide(s2), c, H.report("truth"))
+	ok(done.events.any(func(e): return e.type == "act_completed" and e.act == 1), "фаза закрыта по докладу")
+	eq([done.state.act, done.state.week, done.state.close_requested], [2, 7, false])
+	# Без доклада фаза закрывается сама в последнюю неделю.
+	var s3: Dictionary = r.state.duplicate(true)
+	s3.week = 6
+	s3.phase = "night"
+	var last := Campaign.dispatch(H.auto_decide(s3), c, H.report("truth"))
+	eq([last.state.act, last.state.week], [2, 7], "последняя неделя фазы — переход сам")

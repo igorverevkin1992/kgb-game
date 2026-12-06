@@ -164,6 +164,7 @@ static func _build() -> void:
 		# в город с проверочным маршрутом; abroad — встреча за рубежом (Вена, Рим), без карты.
 		"site_id": Schema.opt(Schema.s(), ""),
 		"abroad": Schema.opt({"type": "bool"}, false),
+		"time": Schema.opt(Schema.e(["", "morning", "day", "evening"]), ""),
 		# recruitment — вербовочная беседа (одна на кандидата); handling — встреча на связи с уже
 		# завербованным агентом (вторая, третья… — по порядку order).
 		"kind": Schema.opt(Schema.e(["recruitment", "handling", "conversation"]), "recruitment"),
@@ -576,7 +577,9 @@ static func _build() -> void:
 			# Личная встреча на связи заметна для наружки ФБР (при любом исходе).
 			"handling_sog_heat": Schema.opt(Schema.i(0, 50), 2),
 			# Наружка на выходе-встрече: вероятность в процентах = exit_tail_base + наружка × exit_tail_per_heat.
-			"exit_tail_base": Schema.opt(Schema.i(0, 100), 10), "exit_tail_per_heat": Schema.opt(Schema.n(0, 2), 0.4)}),
+			"exit_tail_base": Schema.opt(Schema.i(0, 100), 10), "exit_tail_per_heat": Schema.opt(Schema.n(0, 2), 0.4),
+			# Встреча при незамеченной наружке: ФБР видит связь — охота на «крота» растёт.
+			"exit_tail_mole_hunt": Schema.opt(Schema.i(0, 100), 15)}),
 		"delegation": Schema.obj({"unlock_after_personal_ops": Schema.i(0, 20), "few_districts_penalty": Schema.n(0, 1),
 			# Уставший оперработник (флаг tired_<id>) замечает наружку хуже.
 			"tired_penalty": Schema.opt(Schema.n(0, 1), 0.15)}),

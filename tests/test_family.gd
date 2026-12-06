@@ -57,3 +57,15 @@ func test_old_save_letters_not_punished() -> void:
 	ok(r.ok)
 	eq(r.state.replies.get(L, ""), "old", "письма до обновления — без штрафа")
 	eq(int(r.state.family), 60)
+
+
+## Письмо, пришедшее с опозданием (после досрочного завершения фазы), получает полный срок
+## ответа от недели прихода.
+func test_late_letter_due_from_arrival() -> void:
+	var c := H.content()
+	var cab := Campaign.cable_by_id(c, "cable_a2_w11_letter_misha")
+	var s := H.fresh()
+	s.arrived = {"cable_a2_w11_letter_misha": 17}
+	eq(Family.due_week(s, c, cab), 17 + int(Family.cfg(c).reply_weeks))
+	s.arrived = {}
+	eq(Family.due_week(s, c, cab), 11 + int(Family.cfg(c).reply_weeks), "без отметки прихода — неделя письма")

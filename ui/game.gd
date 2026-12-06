@@ -49,6 +49,10 @@ var help_open := ""
 ## Открытый модуль/лоток или "" — виден весь стол.
 var view := ""
 var analyst_open := false
+## Лист «Доложить о завершении фазы»: что останется непрожитым (Campaign.skipped_if_closed).
+var close_preview := false
+## Что случилось с автосохранением при запуске (восстановлено из копии, повреждено) — строка в меню.
+var save_notice := ""
 var service_open := false
 var last_events: Array = []
 var last_error := ""
@@ -136,9 +140,13 @@ func _ready() -> void:
 	var loaded := Saves.load_slot(storage, Saves.AUTOSAVE, content)
 	if loaded.ok:
 		state = loaded.state
+		if loaded.get("restored", false):
+			save_notice = T.t("saves.restored")
+			push_warning("[сохранение] %s — взята резервная копия" % loaded.main_error)
 	else:
 		if loaded.error != "Слот пуст":
 			push_warning("[сохранение] %s" % loaded.error)
+			save_notice = T.t("saves.broken", {"error": loaded.error})
 		state = Campaign.new_campaign(content).state
 	_start_telemetry()
 
@@ -408,12 +416,28 @@ func open(v: String) -> void:
 
 
 func close() -> void:
+	close_preview = false
 	epilogue_page = -1
 	phase_card = 0
 	view = ""
 	analyst_open = false
 	service_open = false
 	changed.emit()
+
+
+func open_close_preview() -> void:
+	close_preview = true
+	changed.emit()
+
+
+## Доложить о завершении фазы (фаза закроется в воскресенье после доклада).
+func confirm_close_act() -> void:
+	close_preview = false
+	dispatch({"type": "close_act"})
+
+
+func cancel_close_act() -> void:
+	dispatch({"type": "close_act", "cancel": true})
 
 
 func toggle_analyst() -> void:
@@ -476,8 +500,14 @@ func set_menu_page(page: String) -> void:
 
 func menu_continue() -> void:
 	var loaded := Saves.load_slot(storage, Saves.AUTOSAVE, content)
-	if loaded.ok:
-		state = loaded.state
+	if not loaded.ok:
+		# Продолжать нечего: не уходить из меню, иначе первое же действие запишет поверх
+		# автосохранения новую кампанию. Игрок выбирает контрольную точку или слот.
+		save_notice = T.t("saves.broken", {"error": loaded.error})
+		changed.emit()
+		return
+	state = loaded.state
+	save_notice = ""
 	menu_open = false
 	menu_page = ""
 	_clear_ui()
@@ -694,6 +724,9 @@ func set_map_draft(op_id: String, stops: Array) -> void:
 	var same: bool = map_draft.get("op_id", "") == op_id
 	var who: String = map_draft.get("operative", Delegation.RESIDENT) if same else Delegation.RESIDENT
 	var time: String = map_draft.get("time", "day") if same else "day"
+	var fixed: String = Campaign.op_by_id(content, op_id).get("time", "") if op_id != "" else ""
+	if fixed != "":
+		time = fixed  # встреча — в условленное время
 	map_draft = {"op_id": op_id, "stops": stops, "operative": who, "time": time}
 	changed.emit()
 
@@ -910,6 +943,7 @@ func send_report() -> void:
 
 
 func _clear_ui() -> void:
+	close_preview = false
 	view = ""
 	analyst_open = false
 	service_open = false

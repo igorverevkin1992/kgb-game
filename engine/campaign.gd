@@ -76,6 +76,7 @@ static func new_campaign(content: Dictionary) -> Dictionary:
 		"week_field_activity": false,
 		"lies": [],
 		"goal_reached": false,
+		"close_requested": false,
 		"pinned": [],
 		"analysis": {},
 		"verified": {},
@@ -134,6 +135,16 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				return _reject(state, "Не проведены выходы: %s" % ", ".join(s.planned_ops.map(func(id): return _op_title(content, id))))
 			_set_phase(ctx, NEXT_PHASE[s.phase])
 
+		"close_act":
+			# Задача фазы выполнена: резидент сам решает, когда доложить о завершении. Фаза
+			# закроется в воскресенье после доклада; до последней недели фазы можно работать дальше.
+			if action.get("cancel", false):
+				s.close_requested = false
+			else:
+				if not s.goal_reached:
+					return _reject(state, "Задача фазы ещё не выполнена")
+				s.close_requested = true
+
 		"read_cable":
 			if not s.delivered_cables.has(action.cable_id):
 				return _reject(state, "Этот документ ещё не поступал")
@@ -167,6 +178,8 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 					return _reject(state, "Этот оперработник на этой неделе занят или выведен из работы")
 			var stops: Array = route.map(func(id): return MapGeo.site(content, id))
 			var time: String = action.get("time", "day")
+			if String(op_by_id(content, action.op_id).get("time", "")) != "":
+				time = op_by_id(content, action.op_id).time  # встреча — в условленное время
 			if not Paperwork.TIMES.has(time):
 				return _reject(state, "Время выхода — утро, день или вечер")
 			# Выход-встреча: будет ли наружка, решает бросок с видимой вероятностью (растёт с наружкой ФБР).
@@ -806,10 +819,13 @@ static func _resolve_op(ctx: Dictionary, op: Dictionary, decision: String) -> vo
 		_emit(ctx, {"type": "op_resolved", "op_id": op.op_id, "outcome": "aborted"})
 		return
 	var site_id: String = op.location.site_id
-	var visits: int = s.site_visits.get(site_id, 0)
-	s.site_visits[site_id] = visits + 1
-	if visits > 0 and not op.has("meeting_dialog"):  # место встреч с агентом — его привычный маршрут
-		_add_risk(ctx, "sog_heat", b.site_reuse_per_use * visits, "site_reuse")
+	# Место встреч с агентом — его привычный маршрут: встречи не считаются повтором места
+	# и не делают его «засвеченным» для обычных выходов.
+	if not op.has("meeting_dialog"):
+		var visits: int = s.site_visits.get(site_id, 0)
+		s.site_visits[site_id] = visits + 1
+		if visits > 0:
+			_add_risk(ctx, "sog_heat", b.site_reuse_per_use * visits, "site_reuse")
 	var target = MapGeo.site(content, site_id)
 	if target != null and not MapGeo.within_zone(content, target):
 		_add_risk(ctx, "sog_heat", b.outside_25_mile_zone, "outside_25_miles")
@@ -820,6 +836,9 @@ static func _resolve_op(ctx: Dictionary, op: Dictionary, decision: String) -> vo
 		_add_risk(ctx, "sog_heat", c.get("sog_heat_delta", b.missed_tail_default), "missed_tail")
 		if c.has("flag_set"):
 			_set_flag(ctx, c.flag_set)
+		# Встреча под наружкой: ФБР увидело, с кем встречается советский дипломат.
+		if op.has("meeting_dialog"):
+			_add_risk(ctx, "mole_hunt", int(content.balance.meeting.get("exit_tail_mole_hunt", 15)), "meeting_exposed")
 	s.op_results[op.op_id] = outcome
 	_emit(ctx, {"type": "op_resolved", "op_id": op.op_id, "outcome": outcome})
 	if outcome == "clean" and String(op.get("success_flag", "")) != "":
@@ -1134,9 +1153,14 @@ static func _end_week(ctx: Dictionary, report: String, request := "") -> void:
 	if s.flags.has(ArrestWindow.ANLACE_FLAG):
 		_add_risk(ctx, "sog_heat", int(b.list.anlace_weekly_sog), "anlace")
 	var act := current_act_def(s, content)
-	if s.goal_reached:
+	# Фаза закрывается, когда задача выполнена и резидент доложил о завершении — или вышла
+	# последняя неделя фазы. Пока задача выполнена, а фаза идёт, Центр не торопит.
+	var finish: bool = s.goal_reached and (s.get("close_requested", false) or act.is_empty() or s.week >= int(act.weeks.to))
+	if finish:
 		_add_risk(ctx, "moscow_pressure", mp.act_goal_reached, "act_goal_reached")
 		_emit(ctx, {"type": "act_completed", "act": s.act})
+	elif s.goal_reached:
+		pass
 	elif not act.is_empty() and s.week > Cipher.act_deadline(s, content):
 		_add_risk(ctx, "moscow_pressure", mp.per_week_overdue, "act_overdue")
 	elif not act.is_empty() and s.week - act.weeks.from + 1 > int(mp.grace_weeks):
@@ -1152,7 +1176,7 @@ static func _end_week(ctx: Dictionary, report: String, request := "") -> void:
 			_end(ctx, pair[1])
 			return
 
-	if s.goal_reached:
+	if finish:
 		var nxt := next_act_def(s, content)
 		if nxt.is_empty():
 			_end(ctx, Endings.final(s, content))  # четыре концовки кампании
@@ -1180,9 +1204,36 @@ static func _enter_act(ctx: Dictionary, nxt: Dictionary) -> void:
 	s.act = nxt.act
 	s.week = maxi(s.week + 1, nxt.weeks.from)  # сюжетный скачок во времени между актами
 	s.goal_reached = false
+	s.close_requested = false
 	_change_fund(ctx, int(nxt.get("fund_usd", 0)), "allocation", "act_%d" % nxt.act)
 	if nxt.get("arrest_window") != null and s.get("list") == null:
 		s.list = ArrestWindow.new_state(ctx.content)
+
+
+## Что останется непрожитым, если доложить о завершении фазы сейчас: решения, задания и
+## разговоры следующих недель фазы, документы этих недель (придут разом в начале новой фазы).
+## Те же правила, что у движка: решения и задания привязаны к своей фазе.
+static func skipped_if_closed(s: Dictionary, content: Dictionary) -> Dictionary:
+	var act := current_act_def(s, content)
+	var last: int = int(act.weeks.to) if not act.is_empty() else int(s.week)
+	var out := {"weeks": maxi(0, last - int(s.week)), "decisions": [], "tasks": [], "conversations": [], "cables": 0}
+	var a := int(s.act)
+	for d in content.get("decisions", []):
+		var w := int(d.trigger.week)
+		if int(d.act) == a and w > int(s.week) and w <= last and not s.decisions.has(d.decision_id):
+			out.decisions.append(d)
+	for t in content.get("tasks", []):
+		if int(t.act) == a and int(t.week) > int(s.week) and int(t.week) <= last and not s.get("tasks", {}).has(t.task_id):
+			out.tasks.append(t)
+	for d in content.dialogs:
+		var req: Dictionary = d.get("requires", {})
+		var w := int(req.get("week", 0))
+		if Meeting.is_conversation(d) and int(req.get("act", 1)) == a and w > int(s.week) and w <= last:
+			out.conversations.append(d)
+	for cab in content.cables:
+		if int(cab.act) == a and int(cab.week) > int(s.week) and int(cab.week) <= last and not s.delivered_cables.has(cab.cable_id):
+			out.cables += 1
+	return out
 
 
 static func is_demo(s: Dictionary) -> bool:
@@ -1226,7 +1277,7 @@ static func _add_family(ctx: Dictionary, d: int, reason: String) -> void:
 static func _family_night(ctx: Dictionary) -> void:
 	var s: Dictionary = ctx.s
 	for cab in Family.waiting(s, ctx.content):
-		if int(s.week) >= Family.due_week(ctx.content, cab):
+		if int(s.week) >= Family.due_week(s, ctx.content, cab):
 			s.replies[cab.cable_id] = "none"
 			_emit(ctx, {"type": "letter_unanswered", "cable_id": cab.cable_id})
 			_add_family(ctx, int(Family.cfg(ctx.content).no_reply), "no_reply")

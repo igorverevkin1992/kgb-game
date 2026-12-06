@@ -2,6 +2,7 @@
   "dialog_id": "dlg_a2_jenkins",
   "target_id": "tar_jenkins_clara",
   "site_id": "site_dupont_cafe",
+  "time": "morning",
   "title": {
     "ru": "Кофейня у Дюпон-серкл"
   },

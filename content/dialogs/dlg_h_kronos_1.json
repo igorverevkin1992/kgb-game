@@ -2,6 +2,7 @@
   "dialog_id": "dlg_h_kronos_1",
   "target_id": "tar_caldwell_arthur",
   "site_id": "site_lincoln_memorial",
+  "time": "evening",
   "kind": "handling",
   "order": 1,
   "requires": {

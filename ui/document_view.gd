@@ -305,7 +305,7 @@ static func reply_block(cable: Dictionary) -> Control:
 	v.add_child(head)
 	var done: String = s.get("replies", {}).get(cable.cable_id, "")
 	if done == "":
-		v.add_child(Style.para(T.t("family.due", {"week": Family.due_week(c, cable), "n": absi(int(Family.cfg(c).no_reply))}), 640, Style.mono(), 13, Color(Style.PAPER, 0.75)))
+		v.add_child(Style.para(T.t("family.due", {"week": Family.due_week(Game.state, c, cable), "n": absi(int(Family.cfg(c).no_reply))}), 640, Style.mono(), 13, Color(Style.PAPER, 0.75)))
 		for o in cable.reply.options:
 			var fx := T.t("family.fx", {"d": ("+%d" % int(o.family)) if int(o.family) > 0 else str(int(o.family))})
 			if int(o.get("centre_trust", 0)) != 0:

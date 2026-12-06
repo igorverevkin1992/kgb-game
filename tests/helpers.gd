@@ -94,7 +94,7 @@ static func play(t: TestCase, state: Dictionary, actions: Array, collect := true
 		s = _collect(s, events)
 	for a in actions:
 		if a.type == "submit_report":
-			s = auto_decide(s)
+			s = auto_close(auto_decide(s))
 		var r := meet(s, a) if a.type == "meet" else Campaign.dispatch(s, content(), a)
 		if r.error != "":
 			t.failures.append("действие %s отклонено: %s" % [JSON.stringify(a), r.error])
@@ -181,6 +181,7 @@ static func act3_state(agents: Array = []) -> Dictionary:
 	s.week = 16
 	s.phase = "night"
 	s.goal_reached = true
+	s.close_requested = true
 	return Campaign.dispatch(auto_decide(s), c, report("truth")).state
 
 
@@ -189,7 +190,7 @@ static func run(state: Dictionary, actions: Array) -> Dictionary:
 	var s := _collect(state, [])
 	for a in actions:
 		if a.type == "submit_report":
-			s = auto_decide(s)
+			s = auto_close(auto_decide(s))
 		var r := meet(s, a) if a.type == "meet" else Campaign.dispatch(s, content(), a)
 		if r.error != "":
 			push_error("действие %s отклонено: %s" % [JSON.stringify(a), r.error])
@@ -208,6 +209,7 @@ static func act4_state(agents: Array = ["tar_caldwell_arthur"], flags: Array = [
 	s.goal_reached = true
 	for f in flags:
 		s.flags.append(f)
+	s.close_requested = true
 	return Campaign.dispatch(auto_decide(s), c, report("truth")).state
 
 
@@ -218,6 +220,17 @@ static func act4_state(agents: Array = ["tar_caldwell_arthur"], flags: Array = [
 const TESTED_DECISIONS := ["dec_a2_monopoly", "dec_a2_colleague", "dec_a3_defector"]
 ## Вариант, тише всего влияющий на числа старых сценариев (по умолчанию — первый).
 const QUIET_OPTION := {"dec_wi_gate": "turn_away", "dec_a1_journalist": "decline", "dec_ap_bug": "keep"}
+
+
+## Старые сценарии написаны для правила «задача выполнена — фаза закрывается в воскресенье»:
+## перед докладом резидент сам докладывает о завершении фазы. Новое правило (фаза идёт до
+## последней недели) проверяет test_campaign.test_phase_runs_until_reported.
+static func auto_close(s: Dictionary) -> Dictionary:
+	if s.goal_reached and not s.get("close_requested", false) and s.ending == null:
+		var r := Campaign.dispatch(s, content(), {"type": "close_act"})
+		if r.error == "":
+			return r.state
+	return s
 
 
 static func auto_decide(s: Dictionary) -> Dictionary:

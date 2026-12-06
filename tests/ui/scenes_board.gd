@@ -90,6 +90,8 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 	await shot("board-recruited")
 	await key(KEY_ESCAPE)
 	await press("advance-phase")
+	await press("close-act")
+	await press("close-act-confirm")
 	await press("report-truth")
 	ok(exists("phase-card"), "первая фаза операции пройдена")
 	has_text("phase-card", "ПЕРВАЯ ФАЗА ОПЕРАЦИИ «КОБАЛЬТ» ЗАВЕРШЕНА")

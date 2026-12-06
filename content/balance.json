@@ -64,7 +64,8 @@
     "anxiety_cooldown": 20,
     "coercion_threshold": 2,
     "exit_tail_base": 10,
-    "exit_tail_per_heat": 0.4
+    "exit_tail_per_heat": 0.4,
+    "exit_tail_mole_hunt": 15
   },
   "finance": {
     "ctr_threshold_usd": 10000,

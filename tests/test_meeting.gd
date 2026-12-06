@@ -179,6 +179,7 @@ func test_meeting_exit() -> void:
 	eq(r.error, "", "встреча вне лимита двух выходов")
 	ok(Meeting.exit_tail_chance(s, c) >= 10, "вероятность наружки видна")
 	s = r.state
+	eq(s.routes[id].time, "evening", "встреча — в условленное время, а не в выбранное")
 	s.routes[id].tail = false
 	has_text(_do(s, {"type": "start_meeting", "target_id": C}).error, "карте")
 	s = H.play(self, s, [H.NEXT]).state
@@ -186,6 +187,13 @@ func test_meeting_exit() -> void:
 	eq(r.error, "")
 	ok(r.state.meeting != null and r.state.meeting.target_id == C, "маршрут чист — беседа на месте")
 	ok(r.events.any(func(e): return e.type == "meeting_started"))
+	eq(r.state.site_visits.get("site_potomac_cellar", 0), s.site_visits.get("site_potomac_cellar", 0), "встреча не засвечивает место для обычных выходов")
+	# Наружку не заметил и пошёл на встречу: беседа идёт, но ФБР увидело связь.
+	var tailed: Dictionary = s.duplicate(true)
+	tailed.routes[id].tail = true
+	var tr := _do(tailed, H.resolve(id))
+	ok(tr.state.meeting != null, "беседа всё равно начинается")
+	eq(tr.state.risks.mole_hunt - s.risks.mole_hunt, int(c.balance.meeting.exit_tail_mole_hunt), "охота на «крота» растёт")
 	# Заметил наружку — встреча отменена, беседы нет, в следующую среду можно снова.
 	var ab := _do(s, H.resolve(id, "abort"))
 	eq(ab.state.meeting, null)

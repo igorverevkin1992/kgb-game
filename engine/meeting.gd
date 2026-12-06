@@ -60,6 +60,7 @@ static func exit_op(content: Dictionary, dialog_id: String) -> Dictionary:
 		"location": {"site_id": d.site_id},
 		"sdr": {"surveillance_present": false, "repeating_cue": null, "abort_penalty_days": 1},
 		"requires_targets_unlocked": [], "meeting_dialog": dialog_id, "target_id": d.target_id,
+		"time": String(d.get("time", "")),  # время встречи условлено с собеседником (текст беседы)
 	}
 
 

@@ -2,6 +2,7 @@
   "dialog_id": "dlg_h_caldwell_retest",
   "target_id": "tar_caldwell_arthur",
   "site_id": "site_lee_highway_motel",
+  "time": "evening",
   "kind": "handling",
   "order": 4,
   "requires": {

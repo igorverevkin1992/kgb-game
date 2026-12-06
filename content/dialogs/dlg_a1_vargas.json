@@ -2,6 +2,7 @@
   "dialog_id": "dlg_a1_vargas",
   "target_id": "tar_vargas_ellen",
   "site_id": "site_clarendon_cafe",
+  "time": "evening",
   "title": {
     "ru": "Кафе у станции «Кларендон»"
   },

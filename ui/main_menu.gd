@@ -62,6 +62,10 @@ static func build() -> Control:
 			var sub := Style.label(Overlays._slot_label(info), Style.mono(), 13, Color(Style.PAPER, 0.6), false)
 			sub.name = "menu-continue-info"
 			v.add_child(sub)
+	if Game.save_notice != "":
+		var sn := Style.para(Game.save_notice, 420, Style.mono(), 14, Color("#e2b26f"))
+		sn.name = "menu-save-notice"
+		v.add_child(sn)
 	v.add_child(_item("new", T.t("menu.new"), Game.set_menu_page.bind("new")))
 	v.add_child(_item("load", T.t("menu.load"), Game.set_menu_page.bind("load")))
 	v.add_child(_item("settings", T.t("menu.settings"), Game.set_menu_page.bind("settings")))

@@ -1,7 +1,7 @@
 class_name Family
 ## Письма домой: на письмо семьи (документ с блоком reply) резидент отвечает одним из вариантов
 ## — у каждого видно, как изменятся «Отношения с семьёй» (и, если письмо слишком откровенное,
-## Доверие Центра: почту читают). Не ответил до воскресенья недели «неделя письма + reply_weeks»
+## Доверие Центра: почту читают). Не ответил до воскресенья недели «неделя прихода + reply_weeks»
 ## — семья решает, что ответа не будет. Шкала ниже crisis_below — кризис (флаг family_crisis,
 ## решение «Письмо, которого боялся»). В финале — флаги family_close / family_kept / family_lost:
 ## хроника возвращения домой, строка итога и условие «Чистого триумфа».
@@ -27,8 +27,10 @@ static func waiting(s: Dictionary, content: Dictionary) -> Array:
 
 
 ## Неделя, до воскресенья которой нужно ответить.
-static func due_week(content: Dictionary, cab: Dictionary) -> int:
-	return int(cab.week) + int(cfg(content).reply_weeks)
+## Срок считается от недели, когда письмо пришло (как у резолюций): письмо, пришедшее
+## с опозданием (после досрочного завершения фазы), не сгорает в ту же неделю.
+static func due_week(s: Dictionary, content: Dictionary, cab: Dictionary) -> int:
+	return Paperwork.arrived_week(s, cab) + int(cfg(content).reply_weeks)
 
 
 static func option(cab: Dictionary, option_id: String) -> Dictionary:

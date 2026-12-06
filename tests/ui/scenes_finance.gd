@@ -69,6 +69,15 @@ func scene_vargas_full_branch_closes_act() -> void:
 	await key(KEY_4)
 	has_text("promise-" + V, "Обещание выполнено")
 	await key(KEY_ESCAPE)
+	# Задача выполнена: фаза идёт до шестой недели, но о завершении можно доложить сейчас.
+	has_text("calendar-goal-done", "Задача фазы выполнена")
+	await press("close-act")
+	ok(exists("close-act-sheet"), "лист «Доложить о завершении»")
+	has_text("close-act-sheet", "До конца фазы ещё недель: 2")
+	has_text("close-skipped", "не поступит")
+	await shot("close-act")
+	await press("close-act-confirm")
+	has_text("calendar", "фаза закроется в воскресенье")
 	for i in 3:
 		await press("advance-phase")
 	Game.state = H.auto_decide(Game.state)  # решения недели (приём, журналист) — не предмет этого сценария

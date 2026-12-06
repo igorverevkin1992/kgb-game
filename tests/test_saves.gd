@@ -108,3 +108,36 @@ func test_play_seconds_kept_and_old_saves_default() -> void:
 	eq(Fmt.duration(2700), "45 мин")
 	eq(Fmt.duration(7200), "2 ч")
 	eq(Fmt.duration(30), "меньше минуты")
+
+
+## Сбой посреди записи: основной файл испорчен — загрузка берёт резервную копию (предыдущую
+## запись), а не молча начинает новую кампанию.
+func test_backup_when_autosave_broken() -> void:
+	var c := H.content()
+	var w := _weeks(2)
+	var st := Saves.MemoryStorage.new()
+	st.write(Saves.AUTOSAVE, Saves.serialize(w[1]))
+	st.write(Saves.AUTOSAVE, Saves.serialize(w[2]))
+	st.data[Saves.AUTOSAVE] = "{\"format\": \"liniya-kr-sa"  # обрыв записи
+	var r := Saves.load_slot(st, Saves.AUTOSAVE, c)
+	ok(r.ok, "загружена резервная копия")
+	ok(r.get("restored", false))
+	eq(r.state.week, w[1].week, "потеряна только последняя запись")
+	ok(not Saves.slot_info(st, Saves.AUTOSAVE, c).is_empty(), "«Продолжить» доступно")
+	st.data.erase(Saves.AUTOSAVE + Saves.BACKUP)
+	ok(not Saves.load_slot(st, Saves.AUTOSAVE, c).ok, "нет ни файла, ни копии — честная ошибка")
+
+
+## Файловое хранилище: запись через временный файл, прежний файл — резервная копия.
+func test_file_storage_keeps_backup() -> void:
+	var dir := "user://test_saves_%d" % Time.get_ticks_usec()
+	var st := Saves.FileStorage.new(dir)
+	st.write("slot", "первая")
+	st.write("slot", "вторая")
+	eq(st.read("slot"), "вторая")
+	eq(st.read("slot" + Saves.BACKUP), "первая", "прежняя запись — в копии")
+	ok(not FileAccess.file_exists(dir.path_join("slot.tmp")), "временный файл не остаётся")
+	st.remove("slot")
+	eq(st.read("slot"), "")
+	eq(st.read("slot" + Saves.BACKUP), "", "копия удаляется вместе со слотом")
+	DirAccess.remove_absolute(dir)

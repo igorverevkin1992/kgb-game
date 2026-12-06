@@ -34,6 +34,8 @@ func _render() -> void:
 		add_child(Overlays.analyst())
 	if Game.service_open:
 		add_child(Overlays.service())
+	if Game.close_preview and Game.state.ending == null:
+		add_child(Overlays.close_act())
 	if Game.phase_card > 0 and Game.state.ending == null:
 		add_child(Overlays.phase_card(Game.phase_card))
 	elif Game.epilogue_page >= 0:
@@ -41,7 +43,7 @@ func _render() -> void:
 	elif Game.state.ending != null and not Game.service_open and Game.view != "archive":
 		add_child(Overlays.ending())
 	# Обучение: памятка модуля поверх всего, иначе — записка наставника и подсветка.
-	var overlay_open: bool = Game.service_open or Game.analyst_open or Game.phase_card > 0 or Game.epilogue_page >= 0 or Game.state.ending != null
+	var overlay_open: bool = Game.close_preview or Game.service_open or Game.analyst_open or Game.phase_card > 0 or Game.epilogue_page >= 0 or Game.state.ending != null
 	if Game.help_open != "":
 		add_child(TutorialView.help_card(Game.help_open))
 	elif not overlay_open:
@@ -197,7 +199,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if key == KEY_ESCAPE:
-		if Game.view != "" or Game.analyst_open or Game.service_open or Game.epilogue_page >= 0:
+		if Game.view != "" or Game.close_preview or Game.analyst_open or Game.service_open or Game.epilogue_page >= 0:
 			Game.close()
 		else:
 			Game.open_service()
