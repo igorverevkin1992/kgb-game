@@ -92,6 +92,9 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   - `steam_bridge.gd` — Steam через GodotSteam (`Game.steam`): Windows-сборка — на шаблоне Godot
     со встроенным Steam (`tools/get-godotsteam.sh`, зеркало в релизе репозитория, workflow «Godot
     tools»); без Steam — тихая заглушка. Достижения — `content/achievements/`, `engine/achievements.gd`;
+    сверка по журналу кампании при запуске и загрузке — `Achievements.from_log`, `Game.sync_achievements`;
+    релизная сборка, запущенная не из Steam, перезапускается через него (`SteamBridge.release_app_id`:
+    `steam/full_app_id`, `steam/demo_app_id` в `project.godot`; 0 — проверки нет);
   - `telemetry.gd` — журнал плейтеста (`Game.telemetry`, user://telemetry/session-*.jsonl, только
     локально; F8 — «застрял здесь»), сводка — `engine/telemetry_summary.gd`;
   - `sound_bank.gd` — звук стола (`Game.sound`, `Game.sfx(имя)`): шины SFX и Ambient, процедурные
@@ -236,6 +239,12 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
 - Сохранения: `FileStorage.write` — через временный файл, прежний — копия `<слот>.bak`; `load_slot`
   берёт копию, если основной файл повреждён (`restored`); `Game.save_notice` — строка в меню, «Продолжить»
   при повреждённом автосохранении не начинает новую игру. Срок ответа на письмо — от недели прихода.
+- Аудит, декабрь 2026 (второй): ряды кнопок, которые при крупном тексте не помещаются, — `Style.flow`
+  (перенос); подсказка дня у календаря уходит во всплывающую подсказку, если колонка не помещается на
+  стене (`Calendar._column_height`); тест `tests/ui/scenes_scale.gd` проверяет 100–130 %. «Входящие» —
+  порциями по `InboxView.PAGE` (`Game.inbox_limit`, кнопка `inbox-more`). До Закона 1986 года банк
+  проверяет дробление с одобрения законопроекта Сенатом (`balance.finance.structuring_watch_date`,
+  `structuring_watch_treasury`, `Finance.watch_in_force`). Неизвестный модуль `Game.open` не открывает.
 - Читаемость и окно (аудит, декабрь 2026): `Style.MIN_SIZE` (14) — нижний предел шрифта в `Style.fs()`,
   `Style.readable(c)` (`MIN_ALPHA` 0,62) — нижний предел непрозрачности текста в `Style.label`; полный
   экран по умолчанию, в окне — `Game._fit_window` (1600×900 вписывается в экран). Даты сохранений — местное
