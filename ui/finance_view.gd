@@ -133,7 +133,7 @@ static func _agents(s: Dictionary) -> Control:
 		return v
 	var cur: String = Game.finance_agent if ids.has(Game.finance_agent) else ids[0]
 	if ids.size() > 1:
-		var tabs := Style.hbox(8)
+		var tabs := Style.flow(8)
 		for id in ids:
 			var on: bool = id == cur
 			var b := Style.button(T.loc(Campaign.target_by_id(c, id).name), "agent-tab-" + id, Style.INK if on else Style.PAPER, Style.PAPER if on else Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.5), 14)
@@ -204,11 +204,10 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 	p.name = "calculator"
 	var v := Style.vbox(8)
 	v.add_child(Style.label(T.t("finance.tranche").to_upper(), Style.form(true), 16, Style.PAPER))
-	var amount := Style.hbox(8)
 	var al := Style.label(T.t("finance.amount", {"usd": Fmt.usd(int(f.amount))}), Style.mono(), 16, Style.PAPER)
 	al.name = "tranche-amount"
-	al.custom_minimum_size.x = 300
-	amount.add_child(al)
+	v.add_child(al)
+	var amount := Style.flow(8)
 	for step in [-1000, -100, 100, 1000]:
 		var sb := Style.button(("+" if step > 0 else "-") + Fmt.thousands(absi(step)), "amount-%s%d" % ["p" if step > 0 else "m", absi(step)], Style.PAPER, Color(0, 0, 0, 0.3), Color(Style.PAPER, 0.5), 13)
 		sb.pressed.connect(Game.set_finance_form.bind(id, "amount", maxi(0, int(f.amount) + step)))
@@ -219,7 +218,7 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 		rb.pressed.connect(Game.set_finance_form.bind(id, "amount", left))
 		amount.add_child(rb)
 	v.add_child(amount)
-	var inst := Style.hbox(8)
+	var inst: Container = Style.flow(8)
 	for i in Finance.INSTRUMENTS:
 		if i == "legend" and not Finance.legend_available(s, c):
 			continue  # перевод «наследства» — только через агента с банковским контуром
@@ -228,7 +227,7 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 		b.pressed.connect(Game.set_finance_form.bind(id, "instrument", i))
 		inst.add_child(b)
 	v.add_child(inst)
-	inst = Style.hbox(8)
+	inst = Style.flow(8)
 	if f.instrument == "cash":
 		inst.add_child(Style.label(T.t("finance.parts"), Style.form(), 14, Color(Style.PAPER, 0.8)))
 		for n in range(1, int(c.balance.finance.max_parts) + 1):
@@ -251,18 +250,18 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 				line += " — " + T.t("finance.ctr")
 			if part.structuring:
 				line += " — " + T.t("finance.structuring")
-			pv.add_child(Style.label(line, Style.mono(), 13, Color("#e2826f") if part.ctr or part.structuring else Style.PAPER))
+			pv.add_child(Style.para(line, RIGHT_W - 32, Style.mono(), 13, Color("#e2826f") if part.ctr or part.structuring else Style.PAPER))
 		var tot: Dictionary = plan.total
 		pv.add_child(Style.para(T.t("finance.total", {
 			"trace": DialogView._signed(int(tot.treasury)), "life": DialogView._signed(int(tot.lifestyle)), "loyal": DialogView._signed(int(tot.loyalty))}),
 			RIGHT_W - 32, Style.mono(), 13, Color(Style.PAPER, 0.85)))
 		if tot.ctr == 0 and f.instrument == "cash":
-			pv.add_child(Style.label(T.t("finance.noCtr"), Style.mono(), 13, Color("#a9c89c")))
+			pv.add_child(Style.para(T.t("finance.noCtr"), RIGHT_W - 32, Style.mono(), 13, Color("#a9c89c")))
 	v.add_child(pv)
 	var send := Style.button(T.t("finance.send"), "tranche-send", Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
 	send.disabled = plan.error != "" or not ["day", "evening"].has(s.phase)
 	send.pressed.connect(Game.send_tranche.bind(id))
-	var row := Style.hbox(12)
+	var row := Style.flow(12)
 	row.add_child(send)
 	if not ["day", "evening"].has(s.phase):
 		row.add_child(Style.label(T.t("finance.whenPay"), Style.mono(), 13, Color(Style.PAPER, 0.7)))

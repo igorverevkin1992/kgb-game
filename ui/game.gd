@@ -397,6 +397,8 @@ func save_to_slot(slot: String) -> bool:
 
 
 func is_unlocked(v: String) -> bool:
+	if not Modules.ORDER.has(v):
+		return false  # неизвестный модуль (опечатка в вызове) не открываем — экран не падает
 	return v == "inbox" or act() >= Modules.unlock_act(v)
 
 

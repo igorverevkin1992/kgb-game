@@ -343,6 +343,15 @@ static func hbox(sep := 8) -> HBoxContainer:
 	return h
 
 
+## Ряд кнопок с переносом: при крупном тексте (до 130 %) не раздвигает колонку, а уходит на
+## следующую строку.
+static func flow(sep := 8) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", sep)
+	f.add_theme_constant_override("v_separation", sep)
+	return f
+
+
 ## Штамп: текст в рамке, повёрнутый на угол.
 static func stamp(text: String, color := STAMP_RED, size := 14, angle := -4.0) -> PanelContainer:
 	var p := PanelContainer.new()
