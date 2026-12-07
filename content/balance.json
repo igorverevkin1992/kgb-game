@@ -1,7 +1,7 @@
 {
   "start": {
-    "fund_usd": 40000,
-    "centre_trust": 50,
+    "fund_usd": 30000,
+    "centre_trust": 40,
     "risks": {
       "sog_heat": 10,
       "mole_hunt": 0,
@@ -22,20 +22,20 @@
     "missed_tail_default": 20,
     "outside_25_mile_zone": 10,
     "site_reuse_per_use": 5,
-    "quiet_week": -4,
+    "quiet_week": -3,
     "failed_recruitment": 15
   },
   "moscow_pressure": {
     "grace_weeks": 3,
     "per_week_without_goal": 4,
     "per_week_overdue": 12,
-    "act_goal_reached": -25,
+    "act_goal_reached": -20,
     "report_truth_with_failures": 8,
     "report_embellished": -5,
     "lie_uncovered": 20
   },
   "centre_trust": {
-    "report_truth": 2,
+    "report_truth": 1,
     "report_truth_with_failures": -5,
     "report_embellished": 6,
     "report_silence": 0,
@@ -43,7 +43,7 @@
   },
   "lies": {
     "check_every_weeks": 4,
-    "uncover_chance_embellished": 0.35,
+    "uncover_chance_embellished": 0.45,
     "uncover_chance_silence": 0.2
   },
   "treasury": {
@@ -63,7 +63,7 @@
   "meeting": {
     "anxiety_cooldown": 20,
     "coercion_threshold": 2,
-    "exit_tail_base": 10,
+    "exit_tail_base": 12,
     "exit_tail_per_heat": 0.4,
     "exit_tail_mole_hunt": 15
   },
@@ -94,17 +94,17 @@
   },
   "list": {
     "howard_mole_hunt": 1,
-    "natural_mole_hunt": 2,
-    "plain_mole_hunt": 6,
+    "natural_mole_hunt": 3,
+    "plain_mole_hunt": 8,
     "cascade_after": 2,
     "cascade_mole_hunt": 25,
-    "game_mole_hunt": -3,
+    "game_mole_hunt": -2,
     "game_pressure": 3,
     "game_critical_pressure": 8,
     "natural_prep_weeks": 1,
     "quota_failed_pressure": 15,
     "quota_failed_trust": -5,
-    "quota_met_trust": 5,
+    "quota_met_trust": 3,
     "quota_met_pressure": -8,
     "contest_trust_cost": 8,
     "contest_min_trust": 35,
@@ -117,10 +117,22 @@
     "restrain_lifestyle": -20,
     "restrain_loyalty": -6
   },
+  "analysis": {
+    "rejected_trust": -3,
+    "rejected_pressure": 2,
+    "answer_hint_trust": -3
+  },
+  "tasks": {
+    "done_trust": 1,
+    "wrong_trust": 3,
+    "wrong_pressure": 4,
+    "overdue_trust": 4,
+    "overdue_pressure": 6
+  },
   "endings": {
     "triumph_realized": 14,
-    "triumph_mole_hunt_below": 65,
-    "control_below": 75,
+    "triumph_mole_hunt_below": 55,
+    "control_below": 60,
     "double_bottom_trust_below": 20,
     "inspector_trust_below": 35
   },

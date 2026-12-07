@@ -60,6 +60,7 @@ func scene_analysis_near_hints_approve_and_meet() -> void:
 	await key(KEY_2)
 	await press("analysis-" + C)
 	ok(exists("analysis-panel"), "форма заключения")
+	has_text("analysis-cost", "Доверие Центра −3")
 	await press("form-axis-ideology")
 	await press("form-access-se_division_habits")
 	await press("form-channel-false_flag")

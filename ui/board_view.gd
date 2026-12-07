@@ -344,6 +344,13 @@ static func _analysis_panel(target_id: String) -> Control:
 	close.pressed.connect(Game.open_analysis.bind(""))
 	actions.add_child(close)
 	v.add_child(actions)
+	# Цена ошибки видна заранее: отклонённое заключение и подсказка-ответ.
+	var ab := Campaign.analysis_costs(Game.content)
+	if int(ab.rejected_trust) != 0 or int(ab.rejected_pressure) != 0 or int(ab.answer_hint_trust) != 0:
+		var cost := Style.para(T.t("board.cost", {"trust": -int(ab.rejected_trust), "pressure": int(ab.rejected_pressure),
+			"hint": -int(ab.answer_hint_trust)}), 880, Style.mono(), 13, Color(Style.INK, 0.8))
+		cost.name = "analysis-cost"
+		v.add_child(cost)
 	if pins < ContentRules.THREE_CLUES:
 		v.add_child(Style.label(T.t("board.needThree"), Style.mono(), 13, Style.STAMP_RED))
 

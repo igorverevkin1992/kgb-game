@@ -600,6 +600,10 @@ static func _build() -> void:
 			"start": scale, "reply_weeks": Schema.i(1, 8), "no_reply": delta,
 			"crisis_below": scale, "close_from": scale, "lost_below": scale,
 		}), {"start": 60, "reply_weeks": 2, "no_reply": -4, "crisis_below": 25, "close_from": 70, "lost_below": 30}),
+		# Доска мотивов: отклонённое заключение и третья подсказка (ответ) стоят Доверия Центра.
+		"analysis": Schema.opt(Schema.obj({
+			"rejected_trust": delta, "rejected_pressure": delta, "answer_hint_trust": delta,
+		}), {"rejected_trust": 0, "rejected_pressure": 0, "answer_hint_trust": 0}),
 		# Задания Центра: Доверие за верный ответ, штрафы за ошибку и просрочку.
 		"tasks": Schema.opt(Schema.obj({
 			"done_trust": delta, "wrong_trust": delta, "wrong_pressure": delta,

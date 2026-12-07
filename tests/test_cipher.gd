@@ -124,7 +124,7 @@ func test_requests() -> void:
 	var r := _do(s, {"type": "submit_report", "report": "truth", "request": "req_a1_fund"})
 	eq(r.error, "")
 	eq(r.state.fund_usd, s.fund_usd)
-	eq(r.state.centre_trust, s.centre_trust - 3 + 2)
+	eq(r.state.centre_trust, s.centre_trust - 3 + int(c.balance.centre_trust.report_truth))
 	eq(r.state.requests[0].granted, false)
 	ok(not Cipher.available_requests(r.state, c).any(func(x): return x.request_id == "req_a1_fund"), "второй раз не отправить")
 	# Доверие 60: деньги дают, продление тоже.

@@ -7,7 +7,7 @@ func _final(mod: Callable) -> Dictionary:
 	s.list = ArrestWindow.new_state(H.content())
 	var n := 0
 	for c in H.content().list:
-		if not c.dangle and n < 14:
+		if not c.dangle and n < int(H.content().balance.endings.triumph_realized):
 			s.list.cards[c.card_id].status = "natural"
 			n += 1
 	s.flags.append_array(["arrest_window_closed", "polygraph_done", "polygraph_passed"])
@@ -27,7 +27,7 @@ func test_pyrrhic() -> void:
 	eq(Endings.final(_final(func(s): s.flags.append("draconian_measures")), H.content()), "pyrrhic_victory", "каскад тревоги")
 	eq(Endings.final(_final(func(s): s.flags.erase("polygraph_passed")), H.content()), "pyrrhic_victory", "полиграф «на грани»")
 	var few := _final(func(s): s.list.cards["card_sfera"].status = "pending")
-	eq(Endings.final(few, H.content()), "pyrrhic_victory", "реализовано 13 из 18")
+	eq(Endings.final(few, H.content()), "pyrrhic_victory", "на одно дело меньше порога")
 	ok(not Endings.checklist(few, H.content())[0].ok)
 
 

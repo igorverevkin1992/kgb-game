@@ -45,6 +45,9 @@ static func _do(ctx: Dictionary, a: Dictionary) -> bool:
 		if e.type == "risk_changed":
 			var k := "%s:%s" % [e.risk, e.reason]
 			ctx.heat[k] = int(ctx.heat.get(k, 0)) + int(e.to) - int(e.from)
+		elif e.type == "trust_changed":
+			var k := "trust:%s" % e.reason
+			ctx.heat[k] = int(ctx.heat.get(k, 0)) + int(e.to) - int(e.from)
 	return true
 
 

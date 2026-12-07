@@ -108,7 +108,7 @@ func scene_ciphergram_from_week_facts() -> void:
 	var good := _fact(false)
 	await press("fact-%d-embellish" % good)
 	eq(node("report-summary").get_meta("report"), "embellished")
-	has_text("report-summary", "35%")
+	has_text("report-summary", "45%")
 	await press("request-req_a1_fund")
 	has_text("request-cond-req_a1_fund", "откажут")
 	await shot("cipher-ciphergram")

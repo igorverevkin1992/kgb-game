@@ -302,6 +302,10 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				_emit(ctx, {"type": "analysis_approved", "target_id": action.target_id})
 			else:
 				_emit(ctx, {"type": "analysis_rejected", "target_id": action.target_id, "wrong": 3 - right})
+				# Центр возвращает заключение на доработку — цена видна у кнопки.
+				var ab: Dictionary = analysis_costs(content)
+				_add_trust(ctx, int(ab.rejected_trust), "analysis_rejected")
+				_add_risk(ctx, "moscow_pressure", int(ab.rejected_pressure), "analysis_rejected")
 
 		"use_hint":
 			if not s.targets.has(action.target_id) or not s.targets[action.target_id].unlocked:
@@ -311,6 +315,8 @@ static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary)
 				return _reject(state, "Подсказок больше нет")
 			an.hint_level += 1
 			s.analysis[action.target_id] = an
+			if an.hint_level == 3:
+				_add_trust(ctx, int(analysis_costs(content).answer_hint_trust), "hint_answer")
 			_emit(ctx, {"type": "hint_used", "target_id": action.target_id, "level": an.hint_level})
 
 		"start_meeting":
@@ -641,6 +647,11 @@ static func _add_risk(ctx: Dictionary, risk: String, delta: int, reason: String)
 	_emit(ctx, {"type": "risk_changed", "risk": risk, "from": from, "to": to, "reason": reason})
 	if risk == "treasury" and to >= 100:
 		_set_flag(ctx, "treasury_audit")
+
+
+## Цена ошибки на доске мотивов: отклонённое заключение и подсказка-ответ (balance.analysis).
+static func analysis_costs(content: Dictionary) -> Dictionary:
+	return content.balance.get("analysis", {"rejected_trust": 0, "rejected_pressure": 0, "answer_hint_trust": 0})
 
 
 static func _add_trust(ctx: Dictionary, delta: int, reason: String) -> void:

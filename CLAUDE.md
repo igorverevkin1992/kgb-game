@@ -208,7 +208,9 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   листы `arc_end_<концовка>`. Балансный прогон — `engine/autoplay.gd` (стратегии careful, rush,
   hasty и «средние» с одной ошибкой — `SLIPS`: trusting → «Двойное дно», unprepared → «Обмен
   тенями», busy → «Пиррова победа», spendthrift → арест «крота»), `tools/balance.sh`, тест
-  `tests/test_balance.gd`. Порядок ответов полиграфа и объяснений — постоянный перемешанный
+  `tests/test_balance.gd`; понедельная траектория шкал и Доверие по причинам — `tools/balance_trace.gd`.
+  Сложность поднята (декабрь 2026): ошибочное заключение и подсказка-ответ стоят Доверия
+  (`balance.analysis`), стартовый фонд 30 000 долларов, тихая неделя −3 наружки. Порядок ответов полиграфа и объяснений — постоянный перемешанный
   (`Polygraph.choices`, `Polygraph.rationalizations`): лучший ответ не угадывается по месту.
 - Объём (шаг 16): `engine/word_count.gd` (слова по разделам контента и `ru.json`, текст веток
   решений); правила `_volume` (потолок `balance.text_budget`) и `_diamonds` (ветки сходятся:

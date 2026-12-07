@@ -99,7 +99,7 @@ func scene_week_flow_and_analyst() -> void:
 	await press("analyst-toggle")
 	has_text("risk-moscow_pressure", "20%")
 	has_text("risk-sog_heat", "При 100%: нота Госдепа")
-	has_text("centre-trust", "52%")
+	has_text("centre-trust", "41%")
 	has_text("journal", "О финансовом положении Э. Варгас")
 	await shot("analyst")
 	await key(KEY_ESCAPE)
