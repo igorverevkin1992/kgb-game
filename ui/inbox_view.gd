@@ -3,6 +3,8 @@ class_name InboxView
 
 
 ## Ящики входящих: id → виды документов (пусто — особое правило в in_folder).
+## Сколько документов показывать сразу; остальные — кнопкой «Показать ещё».
+const PAGE := 40
 const FOLDERS := ["all", "new", "tasks", "decisions", "reports", "notes", "press", "letters"]
 const FOLDER_KINDS := {
 	"reports": ["agent_report", "intercept", "anonymous"],
@@ -50,8 +52,12 @@ static func build() -> Control:
 	root.add_child(ModuleView.header(T.t("inbox.name"), T.t("inbox.hint")))
 
 	var all_docs: Array = s.delivered_cables.map(func(id): return Campaign.cable_by_id(Game.content, id)).filter(func(c): return not c.is_empty() and c.kind != "directive")
-	# Свежие сверху: по дате и времени поступления.
-	all_docs.sort_custom(func(a, b): return Paperwork.received(s, Game.content, a).key > Paperwork.received(s, Game.content, b).key)
+	# Свежие сверху: по дате и времени поступления (время считаем один раз на документ —
+	# к пятой фазе документов под двести, сортировка с пересчётом занимала десятки миллисекунд).
+	var received := {}
+	for d in all_docs:
+		received[d.cable_id] = Paperwork.received(s, Game.content, d)
+	all_docs.sort_custom(func(a, b): return received[a.cable_id].key > received[b.cable_id].key)
 	var folder: String = Game.inbox_folder
 	var docs: Array = all_docs.filter(func(d): return in_folder(folder, d, s))
 	var show_decisions := folder in ["all", "new", "decisions"]
@@ -140,7 +146,13 @@ static func build() -> Control:
 			tb.add_child(tv)
 			tb.custom_minimum_size = Vector2(420, 64)
 			list.add_child(tb)
-	for d in docs:
+	# Старые документы — порциями по PAGE: сотни строк перестраивались бы на каждый щелчок.
+	var limit: int = maxi(PAGE, Game.inbox_limit)
+	var sel := docs.find(Campaign.cable_by_id(Game.content, Game.inbox_selected))
+	if sel >= limit:
+		limit = (sel / PAGE + 1) * PAGE  # открытый документ (по ссылке, из подсказки) виден в списке
+	var hidden := maxi(0, docs.size() - limit)
+	for d in docs.slice(0, limit):
 		var unread: bool = not s.read_cables.has(d.cable_id)
 		var cur: bool = d.cable_id == Game.inbox_selected
 		var b := Button.new()
@@ -160,7 +172,8 @@ static func build() -> Control:
 		v.position = Vector2(14, 8)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var left := Campaign.untaken_chunks(s, Game.content, d.cable_id).size()
-		var meta := "%s · %s" % [T.t("doc.kind." + d.kind), received_text(s, d)]
+		var r: Dictionary = received[d.cable_id]
+		var meta := "%s · %s, %02d:%02d" % [T.t("doc.kind." + d.kind), Fmt.date(r.date), r.hour, r.minute]
 		if left > 0:
 			meta += " · " + T.t("inbox.chunks", {"n": left})
 		if _awaits(d, s):
@@ -176,6 +189,11 @@ static func build() -> Control:
 		var subj_h := Style.form(unread).get_multiline_string_size(T.loc(d.subject), HORIZONTAL_ALIGNMENT_LEFT, 390, Style.fs(17)).y
 		b.custom_minimum_size.y = maxf(64, subj_h + Style.fs(13) + 30)
 		list.add_child(b)
+	if hidden > 0:
+		var more := Style.button(T.t("inbox.more", {"n": mini(PAGE, hidden), "left": hidden}), "inbox-more", Color(Style.PAPER, 0.85), Color(0, 0, 0, 0.15), Color(Style.PAPER, 0.35), 13)
+		more.custom_minimum_size.x = 420
+		more.pressed.connect(Game.show_more_inbox.bind(limit + PAGE))
+		list.add_child(more)
 	# Решения резидента — в конце списка (так просил автор): ждущие решения отмечены красным.
 	for dec in (Decisions.arrived(s, Game.content) if show_decisions else []):
 		var waiting: bool = not s.decisions.has(dec.decision_id)

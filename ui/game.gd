@@ -68,6 +68,8 @@ var _idle := 0.0
 ## Открытый документ в лотке входящих и выбранный ящик (InboxView.FOLDERS).
 var inbox_selected := ""
 var inbox_folder := "all"
+## Сколько документов списка «Входящих» показано (InboxView.PAGE и больше — «Показать ещё»).
+var inbox_limit := 0
 ## Черновики ответов на задания Центра: {task_id: {q_id: option_id}}.
 var task_draft := {}
 ## Доска мотивов: выбранная улика из стопки, открытое заключение и его черновик.
@@ -327,8 +329,14 @@ func set_evidence_side(i: int) -> void:
 	changed.emit()
 
 
+func show_more_inbox(n: int) -> void:
+	inbox_limit = n
+	changed.emit()
+
+
 func set_inbox_folder(f: String) -> void:
 	inbox_folder = f
+	inbox_limit = 0
 	changed.emit()
 
 
@@ -976,6 +984,7 @@ func _clear_ui() -> void:
 	last_error = ""
 	inbox_selected = ""
 	inbox_folder = "all"
+	inbox_limit = 0
 	task_draft = {}
 	evidence_selected = ""
 	evidence_side = 0
