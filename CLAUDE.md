@@ -240,6 +240,8 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   `InboxView.quiet`). Релизная сборка — признак `release` (`Game.release_build`, `tools/export.sh release`):
   без режима правки текстов и журнала плейтеста. Иконка — `tools/icon-build.py` → `assets/icon/`
   (`icon.png` для проекта, `icon.ico` в .exe через `modify_resources`). Потолок объёма — 65 000 слов.
+- Стиль бесед: ответ (`reply`) не начинается с повтора слов героя с многоточием — предупреждение
+  валидатора `echo` (`ContentRules._echo`); встречный вопрос допустим.
 - Сюжетные линии: документы по условию `cable.requires_flags` (приходят утром после флага);
   разговоры не с кандидатами `kind: "conversation"` (`person`, `requires {act, week, flags}`,
   `start_rapport`, итоги с `flag_set`, рисками, Доверием), список — на магнитофоне;
