@@ -123,7 +123,7 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   `start(actions)` собирает состояние движком, `press`, `click`, `key`, `has_text`, `shot`).
   `Game.reset_for_test` включает «Мгновенный вывод текста» (лента шифроузла без анимации). После действия экран перестроен — узлы, найденные до него, уже удалены: ищи заново по имени.
 - Сборки: `export_presets.cfg` — Windows (`.exe` со встроенным pck), Windows Demo (признак `demo`,
-  `Game.demo_build`) и Web (без потоков, для Pages). Демоверсия: флаг `mode_demo` (`Campaign.DEMO_FLAG`)
+  `Game.demo_build`) и Web (без потоков, для Pages; это демоверсия с признаком `release`). Демоверсия: флаг `mode_demo` (`Campaign.DEMO_FLAG`)
   при новой игре, после фазы `campaign.demo.last_act` — итог `demo_complete`; в полной игре
   `Campaign.continue_full` продолжает сохранение. App ID полной игры — `steam/full_app_id` в
   `project.godot`. Материалы для магазинов и Next Fest — `docs/store/`, workflow «Store».

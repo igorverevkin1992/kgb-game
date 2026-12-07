@@ -5,10 +5,14 @@
 рядом с .exe). Когда появится своё приложение:
 
 1. **App ID.** В `tools/export.sh` заменить `480` на свой App ID (файл `steam_appid.txt` нужен только
-   для запуска не из Steam; в сборку для Steam его не кладут).
+   для запуска не из Steam; в сборку для Steam его не кладут). В `project.godot` записать
+   `steam/full_app_id` и `steam/demo_app_id`: релизная сборка, запущенная двойным щелчком по .exe,
+   сама перезапустится через Steam (`restartAppIfNecessary`), иначе не будет достижений и оверлея.
 2. **Достижения** — Steamworks → Stats & Achievements. API Name каждого — как `id` в
-   `content/achievements/steam.json`; название и описание — оттуда же. Иконки (64×64, цветная и
-   серая) — авторские.
+   `content/achievements/steam.json` (30 штук); название и описание — оттуда же. Иконки (256×256,
+   цветная и серая) — авторские. При запуске и загрузке сохранения игра сверяет достижения с
+   журналом кампании (`Achievements.from_log`): открытое без Steam откроется, как только Steam
+   будет запущен.
 3. **Облачные сохранения (Steam Auto-Cloud)** — Steamworks → Steam Cloud → Root: `WinAppDataRoaming`,
    Subdirectory: `GodShpionov/saves`, Pattern: `*.json`. (Журнал плейтеста `telemetry/` в облако
    не нужен.)

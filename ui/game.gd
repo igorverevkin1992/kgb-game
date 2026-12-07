@@ -145,6 +145,7 @@ func _ready() -> void:
 	var loaded := Saves.load_slot(storage, Saves.AUTOSAVE, content)
 	if loaded.ok:
 		state = loaded.state
+		sync_achievements()
 		if loaded.get("restored", false):
 			save_notice = T.t("saves.restored")
 			push_warning("[сохранение] %s — взята резервная копия" % loaded.main_error)
@@ -381,6 +382,12 @@ func open_store() -> void:
 
 
 ## Загрузить слот; возвращает текст ошибки или "".
+## Сверка достижений с журналом кампании: открывает то, что было заработано без Steam.
+func sync_achievements() -> void:
+	if steam != null and not state.is_empty():
+		steam.unlock_many(Achievements.from_log(content, state))
+
+
 func load_game(slot: String) -> String:
 	var r := Saves.load_slot(storage, slot, content)
 	if not r.ok:
@@ -388,6 +395,7 @@ func load_game(slot: String) -> String:
 	_play_acc = 0.0
 	storage.write(Saves.AUTOSAVE, Saves.serialize(r.state))
 	state = r.state
+	sync_achievements()
 	last_events = []
 	_clear_ui()
 	saved_at = Time.get_ticks_msec()
@@ -522,6 +530,7 @@ func menu_continue() -> void:
 		changed.emit()
 		return
 	state = loaded.state
+	sync_achievements()
 	save_notice = ""
 	menu_open = false
 	menu_page = ""
