@@ -48,6 +48,32 @@ static func _h3(text: String) -> Label:
 	return Style.label(text.to_upper(), Style.form(true), 17, Style.INK)
 
 
+## Выбор уровня сложности для новой игры: три кнопки и описание выбранного уровня с числами.
+static func difficulty_picker(width: float) -> VBoxContainer:
+	var v := Style.vbox(6)
+	v.name = "difficulty-picker"
+	v.add_child(_h3(T.t("difficulty.title")))
+	var row := Style.flow(8)
+	for level in Difficulty.LEVELS:
+		var on: bool = Game.new_difficulty == level
+		var b := Style.button(T.t("difficulty.%s.name" % level), "difficulty-" + level, Style.PAPER if on else Style.INK,
+			Style.INK if on else Color(0, 0, 0, 0), Style.INK, 15)
+		b.pressed.connect(Game.set_new_difficulty.bind(level))
+		row.add_child(b)
+	v.add_child(row)
+	var level := Game.new_difficulty
+	var b: Dictionary = Difficulty.for_level(Game.content, level).balance
+	var an: Dictionary = b.get("analysis", {})
+	var nums := {"trust": int(b.start.centre_trust), "quiet": -int(b.sog_heat.quiet_week), "rejected": -int(an.get("rejected_trust", 0)),
+		"mole": int(b.endings.triumph_mole_hunt_below), "control": int(b.endings.control_below)}
+	var text := T.t("difficulty.%s.text" % level) + " " + T.t("difficulty.numbers" if nums.rejected > 0 else "difficulty.numbersFree", nums)
+	var d := Style.para(text, width, Style.mono(), 13, Color(Style.INK, 0.8))
+	d.name = "difficulty-text"
+	v.add_child(d)
+	v.add_child(Style.para(T.t("difficulty.fixed"), width, Style.mono(), 13, Color(Style.INK, 0.65)))
+	return v
+
+
 # ——— Сводка аналитика ———
 
 static func analyst() -> Control:
@@ -60,6 +86,9 @@ static func analyst() -> Control:
 	v.add_child(_bar("centre-trust", T.t("analyst.trust"), s.centre_trust, "trust", ""))
 	v.add_child(_bar("family", T.t("analyst.family"), int(s.get("family", 60)), "trust", ""))
 	v.add_child(Style.label(T.t("analyst.fund", {"usd": Fmt.usd(s.fund_usd)}), Style.mono(), 14, Style.INK))
+	var lv := Style.label(T.t("analyst.difficulty", {"level": T.t("difficulty.%s.name" % Difficulty.level_of(s))}), Style.mono(), 14, Style.INK)
+	lv.name = "analyst-difficulty"
+	v.add_child(lv)
 	v.add_child(_h3(T.t("analyst.journal")))
 	var journal := Style.vbox(3)
 	journal.name = "journal"
@@ -237,6 +266,7 @@ static func service() -> Control:
 static func _slot_label(info: Dictionary) -> String:
 	var at: String = Fmt.saved_at(String(info.saved_at))
 	var line := "%s · %s · %s — %s" % [Fmt.op_phase(info.act), T.t("calendar.week", {"week": info.week}), T.t("phase." + info.phase), at]
+	line += " · " + T.t("difficulty.%s.name" % info.get("difficulty", Difficulty.DEFAULT))
 	if int(info.get("play_seconds", 0)) > 0:
 		line += " · " + T.t("service.playTime", {"time": Fmt.duration(int(info.play_seconds))})
 	return line
@@ -309,6 +339,7 @@ static func _saves_tab(v: VBoxContainer) -> void:
 			Game.changed.emit())
 		box.add_child(nb)
 	else:
+		box.add_child(difficulty_picker(PANEL_W - 104))
 		var cb := CheckBox.new()
 		cb.name = "ironman-toggle"
 		cb.text = T.t("saves.ironman")

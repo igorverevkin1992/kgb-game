@@ -142,6 +142,7 @@ static func _new_page(v: VBoxContainer) -> void:
 		var warn := Style.para(T.t("menu.newWarn"), PAPER_W - 96, Style.mono(), 14, Style.STAMP_RED)
 		warn.name = "menu-new-warn"
 		v.add_child(warn)
+	v.add_child(Overlays.difficulty_picker(PAPER_W - 96))
 	var normal := Style.paper_button(T.t("menu.newNormal"), "menu-new-normal")
 	normal.pressed.connect(Game.menu_new_game.bind(false))
 	v.add_child(normal)

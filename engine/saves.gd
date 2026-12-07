@@ -168,6 +168,7 @@ static func _state_spec() -> Dictionary:
 		"arrived": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"radio": Schema.opt({"type": "bool"}, false),
 		"play_seconds": Schema.opt(Schema.i(0, 100000000), 0),
+		"difficulty": Schema.opt(Schema.e(Difficulty.LEVELS), Difficulty.DEFAULT),
 		"reports": Schema.opt({"type": "dict", "of": Schema.obj({"week": Schema.i(0, 200), "dialog_id": Schema.s()})}, {}),
 		"away": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"evidence": Schema.opt({"type": "dict", "of": Schema.obj({"found": strs, "tried": strs})}, {}),
@@ -231,7 +232,8 @@ static func slot_info(storage, slot: String, content: Dictionary) -> Dictionary:
 		return {}
 	var s: Dictionary = r.state
 	return {"slot": slot, "act": s.act, "week": s.week, "phase": s.phase, "saved_at": r.saved_at,
-		"ironman": Campaign.is_ironman(s), "ended": s.ending != null, "play_seconds": int(s.get("play_seconds", 0))}
+		"ironman": Campaign.is_ironman(s), "ended": s.ending != null, "play_seconds": int(s.get("play_seconds", 0)),
+		"difficulty": Difficulty.level_of(s)}
 
 
 ## Загрузка слота; основной файл повреждён или пропал посреди записи — резервная копия

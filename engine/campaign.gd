@@ -48,7 +48,11 @@ const DEMO_END := "demo_complete"
 
 # ——— Новая кампания ———
 
-static func new_campaign(content: Dictionary) -> Dictionary:
+## level — уровень сложности (Difficulty: recruit, operative, resident); "" — по умолчанию.
+static func new_campaign(raw_content: Dictionary, level := "") -> Dictionary:
+	if level == "":
+		level = Difficulty.DEFAULT
+	var content := Difficulty.for_level(raw_content, level)
 	var acts: Array = content.campaign.acts.duplicate()
 	acts.sort_custom(func(a, b): return a.act < b.act)
 	var first: Dictionary = acts[0]
@@ -102,6 +106,7 @@ static func new_campaign(content: Dictionary) -> Dictionary:
 		"list": null,
 		"polygraph": null,
 		"rng": b.start.seed,
+		"difficulty": level,
 		"ending": null,
 		"log": [],
 	}
@@ -119,7 +124,9 @@ static func initial_target_state(t: Dictionary) -> Dictionary:
 
 # ——— Главная функция ———
 
-static func dispatch(state: Dictionary, content: Dictionary, action: Dictionary) -> Dictionary:
+static func dispatch(state: Dictionary, raw_content: Dictionary, action: Dictionary) -> Dictionary:
+	# Числа баланса — с поправками уровня сложности этой кампании.
+	var content := Difficulty.of(raw_content, state)
 	if state.ending != null:
 		return _reject(state, "Операция завершена")
 	var s: Dictionary = state.duplicate(true)

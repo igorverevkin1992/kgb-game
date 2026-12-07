@@ -26,8 +26,10 @@ static func _slip(ctx: Dictionary, part: String) -> bool:
 const MAX_WEEKS := 80
 
 
-static func run(content: Dictionary, strategy := "careful") -> Dictionary:
-	var ctx := {"c": content, "st": strategy, "s": Campaign.new_campaign(content).state, "errors": [], "snapshots": [], "weeks": {}, "heat": {}}
+static func run(raw_content: Dictionary, strategy := "careful", level := "") -> Dictionary:
+	var s0: Dictionary = Campaign.new_campaign(raw_content, level).state
+	var content := Difficulty.of(raw_content, s0)
+	var ctx := {"c": content, "st": strategy, "s": s0, "errors": [], "snapshots": [], "weeks": {}, "heat": {}}
 	var guard := 0
 	while ctx.s.ending == null and guard < MAX_WEEKS:
 		guard += 1

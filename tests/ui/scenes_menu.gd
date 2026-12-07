@@ -27,6 +27,26 @@ func scene_menu_without_save() -> void:
 	ok(Game.has_save(), "новая игра сохранена")
 
 
+func scene_menu_difficulty() -> void:
+	await _menu(false)
+	await press("menu-new")
+	ok(exists("difficulty-picker"), "выбор уровня сложности")
+	has_text("difficulty-text", "Основной уровень")
+	await press("difficulty-resident")
+	has_text("difficulty-text", "Сложный уровень")
+	has_text("difficulty-text", "Доверие Центра на старте — 35")
+	await shot("menu-difficulty")
+	await press("difficulty-recruit")
+	has_text("difficulty-text", "без штрафа")
+	await press("difficulty-resident")
+	await press("menu-new-normal")
+	eq(Game.state.difficulty, "resident", "новая игра на уровне «Резидент»")
+	eq(Game.state.centre_trust, 35)
+	eq(int(Game.content.balance.sog_heat.quiet_week), -2, "интерфейс видит числа уровня")
+	await press("analyst-toggle")
+	has_text("analyst-difficulty", "Резидент")
+
+
 func scene_menu_continue_and_load() -> void:
 	await _menu(true)
 	Game.save_to_slot("manual-1")

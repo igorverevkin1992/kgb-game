@@ -210,7 +210,13 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   тенями», busy → «Пиррова победа», spendthrift → арест «крота»), `tools/balance.sh`, тест
   `tests/test_balance.gd`; понедельная траектория шкал и Доверие по причинам — `tools/balance_trace.gd`.
   Сложность поднята (декабрь 2026): ошибочное заключение и подсказка-ответ стоят Доверия
-  (`balance.analysis`), стартовый фонд 30 000 долларов, тихая неделя −3 наружки. Порядок ответов полиграфа и объяснений — постоянный перемешанный
+  (`balance.analysis`), стартовый фонд 30 000 долларов, тихая неделя −3 наружки.
+  Уровни сложности — `engine/difficulty.gd`: «Новобранец» (recruit), «Оперативник» (operative —
+  базовый баланс), «Резидент» (resident); поправки к числам — `balance.difficulty.levels`
+  (правило валидатора `_difficulty`), уровень — `state.difficulty` (выбор при новой игре,
+  `Game.new_difficulty`, `Overlays.difficulty_picker`). `Campaign.dispatch` и `Game.content`
+  (свойство с геттером) отдают контент с балансом уровня — `Difficulty.of(content, state)`;
+  `Campaign.new_campaign(content, level)`, `Autoplay.run(content, strategy, level)`. Порядок ответов полиграфа и объяснений — постоянный перемешанный
   (`Polygraph.choices`, `Polygraph.rationalizations`): лучший ответ не угадывается по месту.
 - Объём (шаг 16): `engine/word_count.gd` (слова по разделам контента и `ru.json`, текст веток
   решений); правила `_volume` (потолок `balance.text_budget`) и `_diamonds` (ветки сходятся:

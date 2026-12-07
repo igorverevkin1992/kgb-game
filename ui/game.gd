@@ -9,8 +9,17 @@ const VIEWS := ["map", "mice", "cipher", "finance", "dialog", "counterintel", "i
 const SETTINGS_SLOT := "settings"
 const TEXT_SCALES := [1.0, 1.15, 1.3]
 
-var content: Dictionary = {}
+## Контент игры с балансом уровня сложности текущей кампании (Difficulty.of): интерфейс
+## показывает в предпросмотрах те же числа, что применит движок.
+var content: Dictionary = {}:
+	get:
+		return Difficulty.of(_content, state)
+	set(v):
+		_content = v
+var _content: Dictionary = {}
 var state: Dictionary = {}
+## Уровень сложности для новой игры (выбор в главном меню и на вкладке «Сохранения»).
+var new_difficulty := Difficulty.DEFAULT
 var storage = null
 ## Отладка: стол как в акте N (на сам движок не влияет).
 var debug_act := 0
@@ -180,6 +189,7 @@ func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	state = new_state if not new_state.is_empty() else Campaign.new_campaign(content).state
 	Saves.persist(storage, null, state, content)
 	debug_act = 0
+	new_difficulty = Difficulty.DEFAULT
 	_play_acc = 0.0
 	demo_build = false
 	vkplay_build = false
@@ -296,7 +306,7 @@ func _event_sound(events: Array) -> void:
 
 
 func new_game(ironman := false) -> void:
-	var r := Campaign.new_campaign(content)
+	var r := Campaign.new_campaign(content, new_difficulty)
 	if ironman:
 		r.state.flags.append(Campaign.IRONMAN_FLAG)
 	if demo_build and Campaign.demo_last_act(content) > 0:
@@ -513,6 +523,13 @@ func open_menu() -> void:
 	menu_page = ""
 	menu_error = ""
 	changed.emit()
+
+
+func set_new_difficulty(level: String) -> void:
+	if Difficulty.LEVELS.has(level):
+		new_difficulty = level
+		sfx("click")
+		changed.emit()
 
 
 func set_menu_page(page: String) -> void:

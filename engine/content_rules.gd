@@ -40,6 +40,7 @@ static func check(content: Dictionary, file_of: Dictionary, opts := {}) -> Array
 	_act3(ctx)
 	_act4(ctx)
 	_volume(ctx, opts.get("ui", {}))
+	_difficulty(ctx)
 	_diamonds(ctx)
 	return ctx.issues
 
@@ -995,6 +996,12 @@ static func _volume(ctx: Dictionary, ui: Dictionary) -> void:
 		var share := float(br.words) / maxf(1.0, float(r.total))
 		if share > float(b.branch_share_max):
 			_push(ctx, "warning", "volume", "Вариант «%s» открывает %d слов (%d%% игры) — ветка слишком толстая, её увидит не каждый" % [br.option_id, br.words, int(share * 100)], "%s.options" % br.decision_id, br.decision_id)
+
+
+## Уровни сложности: поправки — только к существующим числам баланса.
+static func _difficulty(ctx: Dictionary) -> void:
+	for msg in Difficulty.patch_errors(ctx.content.balance):
+		_push(ctx, "error", "difficulty", "Уровни сложности: " + msg, "difficulty.levels", "", "balance.json")
 
 
 ## 21. Бриллиантовое ветвление: при любом варианте решения задачи следующих фаз достижимы —
