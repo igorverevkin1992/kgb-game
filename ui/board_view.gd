@@ -267,7 +267,10 @@ static func _axis_cell(t: Dictionary, axis: String) -> Control:
 	var name_l := Style.label(T.t("mice.axis." + axis), Style.form(), 12, Color(Style.INK, 0.7))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(name_l)
-	var status := T.t("board.cellUnknown") if k == "unknown" else (T.t("board.cellCount", {"n": n}) if k == "hypothesis" else T.t("board.cellConfirmed", {"value": t.mice_profile[axis].true_value}))
+	# Подтверждённый мотив — словом (сильный, заметный, слабый); число силы — во всплывающей подсказке.
+	var status := T.t("board.cellUnknown") if k == "unknown" else (T.t("board.cellCount", {"n": n}) if k == "hypothesis" else T.t("board.cellConfirmed", {"value": T.t("board.strength." + strength(int(t.mice_profile[axis].true_value)))}))
+	if k == "confirmed":
+		cell.tooltip_text = T.t("board.strengthTip", {"value": int(t.mice_profile[axis].true_value)})
 	var st := Style.label(status, Style.form(k == "confirmed"), 13, Style.STAMP_RED if k == "confirmed" else Style.INK)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(st)
@@ -376,3 +379,8 @@ static func _document_hint(t: Dictionary) -> String:
 		if clue.reveals.any(func(r): return r.target_id == t.target_id and r.axis == axis) and Game.state.clues.has(clue.clue_id):
 			return T.t("board.hintDocument", {"title": T.loc(clue.title)})
 	return T.t("board.hintDocumentNone")
+
+
+## Сила подтверждённого мотива словом: от 60 — сильный, от 30 — заметный, ниже — слабый.
+static func strength(value: int) -> String:
+	return "strong" if value >= 60 else ("medium" if value >= 30 else "weak")

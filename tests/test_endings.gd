@@ -64,3 +64,22 @@ func test_fate_pages_by_flags() -> void:
 	var mid := H.fresh()
 	mid.flags.append("kronos_farewell")
 	ok(not Archive.is_open(mid, Archive.entry_by_id(c, "arc_fate_kronos_rome")), "до финала лист закрыт")
+
+
+func test_early_ending_cause() -> void:
+	# Ранний провал объясняет себя: какая шкала дошла до предела и сколько набрала за последние недели.
+	var c := H.content()
+	var s := H.fresh()
+	s.ending = "persona_non_grata"
+	s.risks.sog_heat = 100
+	s.week = 10
+	s.log = [{"week": 9, "event": {"type": "risk_changed", "risk": "sog_heat", "from": 70, "to": 100}},
+		{"week": 2, "event": {"type": "risk_changed", "risk": "sog_heat", "from": 10, "to": 30}},
+		{"week": 9, "event": {"type": "risk_changed", "risk": "mole_hunt", "from": 0, "to": 5}}]
+	var why := Endings.cause(s, c)
+	eq([why.kind, why.risk, why.value, why.recent], ["risk", "sog_heat", 100, 30], "только своя шкала и только последние недели")
+	var late := H.fresh()
+	late.ending = "recalled"
+	eq(Endings.cause(late, c).kind, "overdue", "отзыв без давления на пределе — сорван срок фазы")
+	late.ending = "clean_triumph"
+	eq(Endings.cause(late, c), {}, "у финала кампании причины провала нет")

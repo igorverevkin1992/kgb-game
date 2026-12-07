@@ -12,13 +12,22 @@ static func _overlay(name: String, close_on_click := true) -> Array:
 	dim.color = Color(0.04, 0.03, 0.02, 0.74)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	if close_on_click:
-		dim.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: Game.close())
 	root.add_child(dim)
+	# Длинный лист (настройки при крупном тексте) не помещается в 900 точек: оверлей прокручивается
+	# целиком, лист стоит по центру экрана, пока помещается. Щелчок мимо листа закрывает оверлей.
+	var sc := ScrollContainer.new()
+	sc.name = name + "-scroll"
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.set_meta("scroll_key", name + "-scroll")
+	if close_on_click:
+		sc.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: Game.close())
+	root.add_child(sc)
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.custom_minimum_size = Vector2(1600, 900)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(center)
+	sc.add_child(center)
 	var sb := Style.box(Style.PAPER, Color(0, 0, 0, 0), 0, 0, 44)
 	sb.content_margin_left = 52
 	sb.content_margin_right = 52
@@ -27,7 +36,12 @@ static func _overlay(name: String, close_on_click := true) -> Array:
 	var panel := PanelContainer.new()
 	panel.name = name
 	panel.add_theme_stylebox_override("panel", sb)
-	center.add_child(panel)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_top", 24)
+	pad.add_theme_constant_override("margin_bottom", 24)
+	pad.add_child(panel)
+	center.add_child(pad)
 	var v := Style.vbox(10)
 	v.custom_minimum_size.x = PANEL_W - 104
 	panel.add_child(v)
@@ -230,6 +244,13 @@ static var _ironman_choice := false
 static var _load_error := ""
 
 
+## Служебная папка открывается заново: без прежней ошибки загрузки и начатого подтверждения.
+static func reset_service() -> void:
+	_confirm_new = false
+	_ironman_choice = false
+	_load_error = ""
+
+
 static func service() -> Control:
 	var o := _overlay("service-folder")
 	var v: VBoxContainer = o[1]
@@ -336,6 +357,7 @@ static func _saves_tab(v: VBoxContainer) -> void:
 		var nb := Style.paper_button(T.t("saves.new"), "new-campaign")
 		nb.pressed.connect(func():
 			_confirm_new = true
+			Game.new_difficulty = Difficulty.level_of(Game.state)
 			Game.changed.emit())
 		box.add_child(nb)
 	else:
@@ -535,6 +557,17 @@ static func ending() -> Control:
 	o[2].set_meta("ending", e)
 	_title(v, T.t("ending.%s.title" % e), T.t("ending.demo_stamp" if e == Campaign.DEMO_END else "ending.stamp"))
 	v.add_child(Style.para(T.t("ending.%s.text" % e, {"week": Game.state.week}), PANEL_W - 104, Style.mono(), 16, Style.INK))
+	# Ранний провал: какая шкала дошла до предела (или какой срок сорван) — без скрытых чисел.
+	var why := Endings.cause(Game.state, Game.content)
+	if not why.is_empty():
+		var wl: Label
+		if why.kind == "risk":
+			wl = Style.para(T.t("ending.cause.risk", {"risk": T.t("risk." + why.risk), "value": why.value, "limit": why.limit,
+				"recent": why.recent, "weeks": why.weeks}), PANEL_W - 104, Style.mono(), 14, Style.STAMP_RED)
+		else:
+			wl = Style.para(T.t("ending.cause.overdue", {"deadline": why.deadline, "after": why.after}), PANEL_W - 104, Style.mono(), 14, Style.STAMP_RED)
+		wl.name = "ending-cause"
+		v.add_child(wl)
 	if Game.play_seconds() > 0:
 		var pt := Style.label(T.t("ending.playTime", {"time": Fmt.duration(Game.play_seconds())}), Style.mono(), 14, Style.INK)
 		pt.name = "ending-play-time"
@@ -543,7 +576,7 @@ static func ending() -> Control:
 	if Endings.is_final(e):
 		var st: Dictionary = Game.state
 		var poly = st.get("polygraph")
-		var stats := Style.para(T.t("ending.stats", {"realized": ArrestWindow.realized(st, Game.content), "sog": st.risks.sog_heat,
+		var stats := Style.para(T.t("ending.stats", {"realized": ArrestWindow.realized(st, Game.content), "total": Game.content.get("list", []).size(), "sog": st.risks.sog_heat,
 			"mole": st.risks.mole_hunt, "tr": st.risks.treasury, "mp": st.risks.moscow_pressure,
 			"poly": T.t("ending.poly." + (poly.result if poly != null and poly.result != "" else "none"))}), PANEL_W - 104, Style.mono(), 14, Style.INK)
 		stats.name = "ending-stats"

@@ -186,6 +186,8 @@ func _start_telemetry() -> void:
 ## Для тестов интерфейса: чистое хранилище в памяти и заданное состояние.
 func reset_for_test(new_state: Dictionary = {}, mem_storage = null) -> void:
 	storage = mem_storage if mem_storage != null else Saves.MemoryStorage.new()
+	Overlays.reset_service()
+	Overlays.service_tab = "saves"
 	state = new_state if not new_state.is_empty() else Campaign.new_campaign(content).state
 	Saves.persist(storage, null, state, content)
 	debug_act = 0
@@ -533,6 +535,8 @@ func set_new_difficulty(level: String) -> void:
 
 
 func set_menu_page(page: String) -> void:
+	if page == "new" and menu_page != "new":
+		new_difficulty = Difficulty.level_of(state)  # по умолчанию — уровень текущей кампании
 	menu_page = page
 	menu_error = ""
 	changed.emit()
@@ -644,6 +648,8 @@ func quit_game() -> void:
 
 
 func open_service() -> void:
+	if not service_open:
+		Overlays.reset_service()  # старая ошибка загрузки и начатое подтверждение не переживают закрытие
 	service_open = true
 	analyst_open = false
 	changed.emit()

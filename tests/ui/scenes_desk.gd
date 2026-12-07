@@ -115,6 +115,7 @@ func scene_idle_leads_to_recall() -> void:
 	ok(exists("ending"), "концовка")
 	eq(node("ending").get_meta("ending"), "recalled")
 	has_text("ending", "ОТЗЫВ В МОСКВУ")
+	has_text("ending-cause", "Причина: шкала «Давление Центра» дошла до 100%")
 	await shot("ending-recalled")
 	await press("ending-load")
 	ok(exists("service-folder"), "после концовки можно загрузить чекпоинт")

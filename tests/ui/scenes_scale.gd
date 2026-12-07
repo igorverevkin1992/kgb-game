@@ -67,6 +67,28 @@ func scene_scale130_modules() -> void:
 	Game.set_text_scale(1.0)
 
 
+## Служебная папка на вкладке «Настройки» выше экрана: она прокручивается, и до кнопок внизу
+## (громкость, «Назад», «Выйти») можно долистать при 100 % и 130 %.
+func scene_service_folder_scrolls() -> void:
+	await start()
+	for sc in [1.0, 1.3]:
+		Game.set_text_scale(sc)
+		Game.open_service()
+		await press("service-tab-settings")
+		var scroll := node("service-folder-scroll") as ScrollContainer
+		ok(scroll != null, "служебная папка прокручивается")
+		scroll.scroll_vertical = 100000
+		await frames(3)
+		for n in ["vol-ambient-0", "service-close", "service-quit"]:
+			var c := node(n) as Control
+			ok(c != null and c.get_global_rect().end.y <= 900.0 + 1.0, "%d %%: «%s» видна после прокрутки" % [int(sc * 100), n])
+		if sc > 1.2:
+			await shot("scale130-service-bottom")
+		await press("service-close")
+		ok(not exists("service-folder"), "папка закрыта кнопкой внизу")
+	Game.set_text_scale(1.0)
+
+
 ## Опечатка в имени модуля не роняет экран: модуль просто не открывается.
 func scene_open_unknown_view() -> void:
 	await start()

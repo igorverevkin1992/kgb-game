@@ -216,7 +216,7 @@ static func _detail(s: Dictionary, c: Dictionary) -> Control:
 static func _fx_text(fx: Dictionary) -> String:
 	var parts: Array = []
 	if int(fx.mole_hunt) != 0:
-		parts.append("%s %s" % [T.t("risk.mole_hunt"), ("+%d" % fx.mole_hunt) if fx.mole_hunt > 0 else str(fx.mole_hunt)])
+		parts.append("%s %s" % [T.t("risk.mole_hunt"), Fmt.signed(int(fx.mole_hunt))])
 	if int(fx.pressure) != 0:
 		parts.append("%s +%d" % [T.t("risk.moscow_pressure"), fx.pressure])
 	if fx.cascade:

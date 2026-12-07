@@ -63,7 +63,7 @@ static func _left(s: Dictionary) -> Control:
 		var what := Style.para("%s · %s" % [T.t("calendar.week", {"week": x.week}), _reason(e)], LEFT_W - 190, Style.mono(), 13, Style.INK)
 		row.add_child(what)
 		var d: int = int(e.to) - int(e.from)
-		var amt := Style.label(("+" if d > 0 else "-") + Fmt.thousands(absi(d)), Style.mono(), 13, Color("#2f6b2a") if d > 0 else Style.STAMP_RED)
+		var amt := Style.label(("+" if d > 0 else Fmt.MINUS) + Fmt.thousands(absi(d)), Style.mono(), 13, Color("#2f6b2a") if d > 0 else Style.STAMP_RED)
 		amt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		amt.custom_minimum_size.x = 110
 		row.add_child(amt)
@@ -189,7 +189,7 @@ static func _agent_card(s: Dictionary, id: String) -> Control:
 		v.add_child(Style.para(T.t("finance.spending", {"n": spend}), RIGHT_W - 36, Style.mono(), 13, Color(Style.INK, 0.8)))
 	if int(ag.lifestyle) > 0 and int(ag.get("restrained_week", 0)) != int(s.week) and not s.targets[id].lost:
 		var lb: Dictionary = c.balance.list
-		var rb := Style.paper_button(T.t("finance.restrain", {"d1": lb.restrain_lifestyle, "d2": lb.restrain_loyalty}), "restrain-" + id)
+		var rb := Style.paper_button(T.t("finance.restrain", {"d1": Fmt.signed(int(lb.restrain_lifestyle)), "d2": Fmt.signed(int(lb.restrain_loyalty))}), "restrain-" + id)
 		rb.pressed.connect(Game.dispatch.bind({"type": "restrain_agent", "target_id": id}))
 		v.add_child(rb)
 	p.add_child(v)
@@ -220,7 +220,7 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 	v.add_child(al)
 	var amount := Style.flow(8)
 	for step in [-1000, -100, 100, 1000]:
-		var sb := Style.button(("+" if step > 0 else "-") + Fmt.thousands(absi(step)), "amount-%s%d" % ["p" if step > 0 else "m", absi(step)], Style.PAPER, Color(0, 0, 0, 0.3), Color(Style.PAPER, 0.5), 13)
+		var sb := Style.button(("+" if step > 0 else Fmt.MINUS) + Fmt.thousands(absi(step)), "amount-%s%d" % ["p" if step > 0 else "m", absi(step)], Style.PAPER, Color(0, 0, 0, 0.3), Color(Style.PAPER, 0.5), 13)
 		sb.pressed.connect(Game.set_finance_form.bind(id, "amount", maxi(0, int(f.amount) + step)))
 		amount.add_child(sb)
 	var left := Finance.promise_left(s, c, id)
@@ -264,7 +264,7 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 			pv.add_child(Style.para(line, RIGHT_W - 32, Style.mono(), 13, Color("#e2826f") if part.ctr or part.structuring else Style.PAPER))
 		var tot: Dictionary = plan.total
 		pv.add_child(Style.para(T.t("finance.total", {
-			"trace": DialogView._signed(int(tot.treasury)), "life": DialogView._signed(int(tot.lifestyle)), "loyal": DialogView._signed(int(tot.loyalty))}),
+			"trace": Fmt.signed(int(tot.treasury)), "life": Fmt.signed(int(tot.lifestyle)), "loyal": Fmt.signed(int(tot.loyalty))}),
 			RIGHT_W - 32, Style.mono(), 13, Color(Style.PAPER, 0.85)))
 		if tot.ctr == 0 and f.instrument == "cash":
 			pv.add_child(Style.para(T.t("finance.noCtr"), RIGHT_W - 32, Style.mono(), 13, Color("#a9c89c")))

@@ -60,3 +60,9 @@ func test_money_and_dates() -> void:
 	eq(T.t("desk.locked", {"phase": Fmt.op_phase_in(2)}), "Откроется во второй фазе операции")
 	eq(Fmt.op_phase(1), "Первая фаза операции")
 	eq(Fmt.op_phase_gen(3), "третьей фазы операции")
+
+
+func test_signed_numbers_use_minus_sign() -> void:
+	# Изменения шкал в предпросмотрах — с типографским минусом, а не дефисом.
+	eq([Fmt.signed(5), Fmt.signed(-3), Fmt.signed(0)], ["+5", "−3", "0"])
+	eq(Fmt.thousands(-12500), "−" + Fmt.thousands(12500))

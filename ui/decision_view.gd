@@ -58,15 +58,15 @@ static func effects_text(fx: Dictionary) -> String:
 	var parts: Array = []
 	for r in FX:
 		if int(fx.get(r, 0)) != 0:
-			parts.append("%s %s" % [_lower_first(T.t("risk." + r)), _signed(int(fx[r]))])
+			parts.append("%s %s" % [_lower_first(T.t("risk." + r)), Fmt.signed(int(fx[r]))])
 	if int(fx.get("centre_trust", 0)) != 0:
-		parts.append(T.t("cipher.fx.trust", {"d": _signed(int(fx.centre_trust))}))
+		parts.append(T.t("cipher.fx.trust", {"d": Fmt.signed(int(fx.centre_trust))}))
 	if int(fx.get("family", 0)) != 0:
-		parts.append(T.t("family.fxShort", {"d": _signed(int(fx.family))}))
+		parts.append(T.t("family.fxShort", {"d": Fmt.signed(int(fx.family))}))
 	if int(fx.get("fund_usd", 0)) != 0:
 		parts.append(T.t("cipher.fx.fund", {"usd": Fmt.usd(int(fx.fund_usd))}))
 	if int(fx.get("weekly_sog_heat", 0)) != 0:
-		parts.append(T.t("decision.weekly", {"d": _signed(int(fx.weekly_sog_heat))}))
+		parts.append(T.t("decision.weekly", {"d": Fmt.signed(int(fx.weekly_sog_heat))}))
 	if String(fx.get("operative_out", "")) != "":
 		parts.append(T.t("decision.operativeOut", {"name": T.loc(Delegation.operative(Game.content, fx.operative_out).get("name", {"ru": fx.operative_out}))}))
 	if String(fx.get("away_operative", "")) != "" and int(fx.get("away_weeks", 0)) > 0:
@@ -78,6 +78,3 @@ static func effects_text(fx: Dictionary) -> String:
 static func _lower_first(text: String) -> String:
 	return text.left(1).to_lower() + text.substr(1)
 
-
-static func _signed(n: int) -> String:
-	return ("+%d" % n) if n > 0 else str(n)

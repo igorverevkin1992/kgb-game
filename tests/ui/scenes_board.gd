@@ -51,7 +51,7 @@ func scene_pin_by_click_and_drag_confirms_motive() -> void:
 	node("drop-%s-ego" % C)._drop_data(Vector2.ZERO, {"clue_id": "clue_calloway_bar_regulars"})
 	await frames()
 	eq(node("drop-%s-ego" % C).get_meta("knowledge"), "confirmed")
-	has_text("drop-%s-ego" % C, "подтверждено: 80")
+	has_text("drop-%s-ego" % C, "мотив сильный")
 	await shot("board")
 
 
