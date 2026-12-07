@@ -143,7 +143,7 @@ static func _question_box(s: Dictionary, p: Dictionary, e: Dictionary, x) -> Con
 			box.add_child(ot)
 	elif x != null and x.pending:
 		box.add_child(Style.para(T.t("polygraph.spike"), w, Style.form(true), 15, Color("#e2a27f")))
-		for o in e.rationalizations:
+		for o in Polygraph.rationalizations(e):
 			if x.used.has(o.option_id):
 				continue
 			var b := Style.button(T.loc(o.label) + " — " + _fx(o.effects), "rationalize-" + o.option_id, Style.PAPER, Color(0, 0, 0, 0.25), Color(Style.PAPER, 0.5), 13)

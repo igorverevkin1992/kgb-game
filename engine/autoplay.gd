@@ -11,7 +11,18 @@ class_name Autoplay
 ##             в первую ночь, полиграф без подготовки (исторический вектор: «Центр продавил»).
 ## Результат: {ending, state, weeks: {act: [from, to]}, snapshots: [{act, week, risks, trust, fund}], errors}.
 
-const STRATEGIES := ["careful", "rush", "hasty"]
+##   «средние» — играют как careful, но ошибаются в одном месте финала (SLIPS):
+##   trusting    — не уходит от хвоста у тайника с пробным пакетом и принимает пакет без проверки;
+##   unprepared  — идёт на полиграф без подготовки, а на встрече перед повторной проверкой давит;
+##   busy        — не отвечает на письма из дома;
+##   spendthrift — платит наличными одной суммой и не тормозит траты «Кроноса».
+const STRATEGIES := ["careful", "rush", "hasty", "trusting", "unprepared", "busy", "spendthrift"]
+const SLIPS := {"trusting": ["package"], "unprepared": ["polygraph"], "busy": ["letters"], "spendthrift": ["money"]}
+
+
+## Ошибка «среднего» игрока в этом месте (SLIPS).
+static func _slip(ctx: Dictionary, part: String) -> bool:
+	return SLIPS.get(ctx.st, []).has(part)
 const MAX_WEEKS := 80
 
 
@@ -42,9 +53,14 @@ static func _careful(ctx: Dictionary) -> bool:
 	return ctx.st != "hasty"
 
 
-## Осторожность в финале: пакет, «Окно арестов», полиграф.
-static func _careful_finale(ctx: Dictionary) -> bool:
-	return ctx.st == "careful"
+## Осторожность в финале: part — пакет (package), «Окно арестов» (list), полиграф (polygraph).
+static func _careful_finale(ctx: Dictionary, part: String) -> bool:
+	return _patient(ctx) and not SLIPS.get(ctx.st, []).has(part)
+
+
+## Проживает фазы целиком (весь сюжет): осторожный и «средние».
+static func _patient(ctx: Dictionary) -> bool:
+	return ctx.st == "careful" or SLIPS.has(ctx.st)
 
 
 # ——— Неделя ———
@@ -68,7 +84,7 @@ static func _week(ctx: Dictionary) -> void:
 	_do(ctx, {"type": "advance_phase"})  # ночь
 	_desk(ctx)  # решения, пришедшие вечером
 	var req := ""
-	if Dangle.centre_waiting(ctx.s) and _careful_finale(ctx):
+	if Dangle.centre_waiting(ctx.s) and _careful_finale(ctx, "package"):
 		req = String(Dangle.config(ctx.c).request_id)
 	elif not Cipher.available_requests(ctx.s, ctx.c).is_empty():
 		for r in Cipher.available_requests(ctx.s, ctx.c):
@@ -77,7 +93,7 @@ static func _week(ctx: Dictionary) -> void:
 				break
 	# Задача фазы выполнена: осторожный проживает фазу до конца (весь сюжет), остальные
 	# сразу докладывают о завершении.
-	if ctx.s.goal_reached and ctx.st != "careful":
+	if ctx.s.goal_reached and not _patient(ctx):
 		_do(ctx, {"type": "close_act"})
 	ctx.snapshots.append({"act": int(ctx.s.act), "week": int(ctx.s.week), "risks": ctx.s.risks.duplicate(), "trust": int(ctx.s.centre_trust), "fund": int(ctx.s.fund_usd)})
 	if not _do(ctx, {"type": "submit_report", "report": "truth", "request": req}):
@@ -102,7 +118,7 @@ static func _desk(ctx: Dictionary) -> void:
 	_tasks(ctx)
 	# Письма домой: внимательный резидент отвечает тепло (первый вариант), беспечный молчит.
 	if ctx.st != "hasty":
-		for cab in Family.waiting(ctx.s, c):
+		for cab in (Family.waiting(ctx.s, c) if not _slip(ctx, "letters") else []):
 			_do(ctx, {"type": "reply_letter", "cable_id": cab.cable_id, "option_id": cab.reply.options[0].option_id})
 		# Рапорты с просьбой об указаниях: первая резолюция (беспечный — молчит).
 		for cab in Paperwork.waiting(ctx.s, c):
@@ -112,7 +128,7 @@ static func _desk(ctx: Dictionary) -> void:
 	_package(ctx)
 	_list(ctx)
 	_polygraph(ctx)
-	if _careful(ctx):
+	if _careful(ctx) and not _slip(ctx, "money"):
 		for id in Finance.agents(ctx.s):
 			if int(ctx.s.agents[id].lifestyle) >= int(c.balance.thresholds.warning):
 				_do(ctx, {"type": "restrain_agent", "target_id": id})
@@ -221,7 +237,9 @@ static func _resolve_ops(ctx: Dictionary) -> void:
 	for id in ctx.s.planned_ops.duplicate():
 		var op := Campaign.op_by_id(ctx.c, id)
 		var tail := Campaign.tail_present(ctx.s, op, ctx.c)
-		_do(ctx, {"type": "resolve_op", "op_id": id, "decision": "abort" if tail and _careful(ctx) else "continue"})
+		# Доверчивый не уходит от хвоста у тайника с пробным пакетом: пакет подменят.
+		var hurry: bool = _slip(ctx, "package") and Dangle.package_ops(ctx.c).has(id)
+		_do(ctx, {"type": "resolve_op", "op_id": id, "decision": "abort" if tail and _careful(ctx) and not hurry else "continue"})
 		if ctx.s.meeting != null:  # встреча началась на месте
 			_play_meeting(ctx)
 
@@ -245,6 +263,16 @@ static func _meetings(ctx: Dictionary) -> void:
 static func _play_meeting(ctx: Dictionary) -> void:
 	var m: Dictionary = ctx.s.meeting
 	var d := Meeting.dialog_by_id(ctx.c, m.dialog_id)
+	# Неподготовленный и на повторной проверке давит на «Кроноса» — тот срывается.
+	if _slip(ctx, "polygraph") and d.get("requires", {}).get("flags", []).has(Polygraph.INCONCLUSIVE_FLAG):
+		var guard := 0
+		while ctx.s.meeting != null and guard < 20:
+			guard += 1
+			if not _do(ctx, {"type": "meeting_turn", "tone": "pressure", "clue_id": ""}):
+				break
+		if ctx.s.meeting != null and not _do(ctx, {"type": "meeting_offer"}):
+			_do(ctx, {"type": "meeting_abort"})
+		return
 	var trumps: Array = [] if Meeting.is_agreement(d) else Meeting.available_trumps(ctx.s, ctx.c, m)
 	var path := meeting_path(d, int(m.rapport), int(m.anxiety), trumps)
 	if path.is_empty() and not Meeting.can_offer(d, m):
@@ -309,7 +337,7 @@ static func _pay(ctx: Dictionary) -> void:
 			continue
 		var inst := "cash"
 		var parts := 1
-		if _careful(ctx):
+		if _careful(ctx) and not _slip(ctx, "money"):
 			if Finance.legend_available(ctx.s, c):
 				inst = "legend"
 			elif int(ctx.s.agents[id].loyalty) >= int(b.escrow_min_loyalty):
@@ -324,7 +352,7 @@ static func _pay(ctx: Dictionary) -> void:
 static func _package(ctx: Dictionary) -> void:
 	if not Dangle.open(ctx.s):
 		return
-	if not _careful_finale(ctx):
+	if not _careful_finale(ctx, "package"):
 		_do(ctx, {"type": "accept_package"})
 		return
 	if Dangle.archive_available(ctx.s, ctx.c) and ctx.s.package.archive == "":
@@ -344,7 +372,7 @@ static func _list(ctx: Dictionary) -> void:
 	for card in c.list:
 		if ArrestWindow.status(ctx.s, card.card_id) != "pending":
 			continue
-		if not _careful_finale(ctx):
+		if not _patient(ctx):
 			_do(ctx, {"type": "list_action", "card_id": card.card_id, "action": "arrest"})
 			continue
 		var suspicious: bool = ctx.s.flags.has(Dangle.DANGLE_FLAG)
@@ -363,7 +391,7 @@ static func _polygraph(ctx: Dictionary) -> void:
 	if p == null or p.result != "":
 		return
 	var e := Polygraph.by_id(ctx.c, p.exam_id)
-	if _careful_finale(ctx):
+	if _careful_finale(ctx, "polygraph"):
 		var order: Array = []
 		for kind in ["sleep", "legend", "strategy", "sedatives"]:
 			for o in e.prep_options:
@@ -375,7 +403,7 @@ static func _polygraph(ctx: Dictionary) -> void:
 		return
 	if not _do(ctx, {"type": "polygraph_start", "rehearsal": false}):
 		return
-	var path := polygraph_path(ctx.c, ctx.s) if _careful_finale(ctx) else []
+	var path := polygraph_path(ctx.c, ctx.s) if _careful_finale(ctx, "polygraph") else []
 	for mv in path:
 		_do(ctx, mv)
 	# Пути к «pass» нет — первые ответы, первые объяснения.
@@ -383,7 +411,7 @@ static func _polygraph(ctx: Dictionary) -> void:
 	while ctx.s.polygraph.result == "" and guard < 40:
 		guard += 1
 		if ctx.s.polygraph.exam.pending:
-			for o in e.rationalizations:
+			for o in Polygraph.rationalizations(e):
 				if _do(ctx, {"type": "polygraph_rationalize", "option_id": o.option_id}):
 					break
 		else:

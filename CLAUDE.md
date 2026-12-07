@@ -203,7 +203,10 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   pyrrhic_victory, shadow_exchange, double_bottom; пороги `balance.endings`), `checklist()` для
   итогового экрана; `ending:campaign_complete` в архиве — любая из четырёх. Эпилог концовки —
   листы `arc_end_<концовка>`. Балансный прогон — `engine/autoplay.gd` (стратегии careful, rush,
-  hasty), `tools/balance.sh`, тест `tests/test_balance.gd`.
+  hasty и «средние» с одной ошибкой — `SLIPS`: trusting → «Двойное дно», unprepared → «Обмен
+  тенями», busy → «Пиррова победа», spendthrift → арест «крота»), `tools/balance.sh`, тест
+  `tests/test_balance.gd`. Порядок ответов полиграфа и объяснений — постоянный перемешанный
+  (`Polygraph.choices`, `Polygraph.rationalizations`): лучший ответ не угадывается по месту.
 - Объём (шаг 16): `engine/word_count.gd` (слова по разделам контента и `ru.json`, текст веток
   решений); правила `_volume` (потолок `balance.text_budget`) и `_diamonds` (ветки сходятся:
   `ContentSim` с `choices`).

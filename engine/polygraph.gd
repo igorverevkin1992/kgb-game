@@ -126,12 +126,27 @@ static func question(content: Dictionary, s: Dictionary) -> Dictionary:
 	return e.question_sequence[x.step] if x.step < e.question_sequence.size() else {}
 
 
-## Варианты ответа на текущий вопрос (некоторые — только после нужной подготовки).
+## Варианты ответа на текущий вопрос (некоторые — только после нужной подготовки). Порядок
+## перемешан, но постоянен (по хешу вопроса и ответа): в контенте лучший ответ часто первый,
+## и игрок не должен угадывать его по месту в списке.
 static func choices(content: Dictionary, s: Dictionary) -> Array:
 	var q := question(content, s)
 	if q.is_empty():
 		return []
-	return q.choices.filter(func(c): return c.requires_prep == "" or s.polygraph.prep.has(c.requires_prep))
+	var out: Array = q.choices.filter(func(c): return c.requires_prep == "" or s.polygraph.prep.has(c.requires_prep))
+	out.sort_custom(func(a, b): return _order(q, a) < _order(q, b))
+	return out
+
+
+## Объяснения волнения в постоянном перемешанном порядке (как и ответы).
+static func rationalizations(e: Dictionary) -> Array:
+	var out: Array = e.rationalizations.duplicate()
+	out.sort_custom(func(a, b): return hash("r|" + String(a.option_id)) < hash("r|" + String(b.option_id)))
+	return out
+
+
+static func _order(q: Dictionary, c: Dictionary) -> int:
+	return hash(String(q.q_id) + "|" + String(c.choice_id))
 
 
 ## Пик реакции на значимый вопрос при этом ответе: исходный − устойчивость + стресс денег.
