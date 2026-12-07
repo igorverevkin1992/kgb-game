@@ -400,7 +400,7 @@
   "finance.coercedNote": "Завербован принуждением: служит из страха, не по согласию. Лояльность падает на {w} в неделю; на нуле агент порвёт связь.",
   "event.agent_broke": "Агент порвал связь с резидентурой: {name}",
   "doc.kind.letter": "Письмо из дома",
-  "doc.letterFrom": "{from} · {date}",
+  "doc.letterFrom": "{from} · получено с диппочтой {date}",
   "module.archive.name": "Архив 1985",
   "module.archive.object": "Папки справочного архива эпохи",
   "module.archive.details": "реальная техника, история и законы; факт и вымысел",
