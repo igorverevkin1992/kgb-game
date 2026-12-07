@@ -72,6 +72,8 @@
     "ctr_treasury": 25,
     "structuring_treasury": 20,
     "mlca_date": "1986-10-27",
+    "structuring_watch_date": "1986-06-30",
+    "structuring_watch_treasury": 10,
     "op_expense_usd": 500,
     "max_parts": 3,
     "lifestyle_factor": 0.5,

@@ -57,10 +57,24 @@ static func promise_left(s: Dictionary, content: Dictionary, target_id: String) 
 
 ## Наступил ли режим Закона о борьбе с отмыванием денег (дата недели не раньше mlca_date).
 static func mlca_in_force(s: Dictionary, content: Dictionary, week: int = -1) -> bool:
+	return _date_reached(s, content, String(content.balance.finance.mlca_date), week)
+
+
+## Законопроект одобрен Сенатом (дата недели не раньше structuring_watch_date): закон ещё не
+## действует, но служба внутреннего контроля банка уже проверяет дробление — след меньше, чем
+## по закону. Без даты в балансе режима нет.
+static func watch_in_force(s: Dictionary, content: Dictionary, week: int = -1) -> bool:
+	var date: String = content.balance.finance.get("structuring_watch_date", "")
+	if date == "":
+		return false
+	return _date_reached(s, content, date, week)
+
+
+static func _date_reached(s: Dictionary, content: Dictionary, date: String, week: int) -> bool:
 	var d := Campaign.week_date(content, s.act, s.week if week < 0 else week)
 	if d.is_empty():
 		return false
-	var parts: PackedStringArray = String(content.balance.finance.mlca_date).split("-")
+	var parts: PackedStringArray = date.split("-")
 	var now: int = d.year * 10000 + d.month * 100 + d.day
 	return now >= int(parts[0]) * 10000 + int(parts[1]) * 100 + int(parts[2])
 
@@ -93,7 +107,7 @@ static func plan(s: Dictionary, content: Dictionary, target_id: String, amount: 
 	for i in parts:
 		var part := base + (amount - base * parts if i == 0 else 0)
 		var p := {"target_id": target_id, "week": int(s.week) + i, "amount": part, "instrument": instrument,
-			"ctr": false, "structuring": false, "treasury": 0, "lifestyle": 0, "loyalty": 0, "completes_promise": false}
+			"ctr": false, "structuring": false, "watch": false, "treasury": 0, "lifestyle": 0, "loyalty": 0, "completes_promise": false}
 		if instrument == "legend":
 			p.lifestyle = int(round(part * 100.0 / salary(content, target_id) * float(b.lifestyle_factor) * 0.5))
 		if instrument == "cash":
@@ -104,6 +118,10 @@ static func plan(s: Dictionary, content: Dictionary, target_id: String, amount: 
 			if parts > 1 and i == 0 and mlca_in_force(s, content):
 				p.structuring = true
 				p.treasury += int(b.structuring_treasury)
+			elif parts > 1 and i == 0 and watch_in_force(s, content):
+				p.structuring = true
+				p.watch = true
+				p.treasury += int(b.get("structuring_watch_treasury", 0))
 		# Лояльность: за выполненное обещание (по инструменту) и за каждую тысячу сверх него.
 		var before := paid_so_far
 		paid_so_far += part

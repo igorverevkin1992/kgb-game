@@ -104,19 +104,30 @@ static func _rules(s: Dictionary) -> Control:
 	p.name = "rules"
 	var v := Style.vbox(6)
 	v.add_child(Style.label(T.t("finance.rules").to_upper(), Style.form(true), 15, Style.INK))
-	var parts: PackedStringArray = String(b.mlca_date).split("-")
-	var mlca := Fmt.date({"year": int(parts[0]), "month": int(parts[1]), "day": int(parts[2])})
+	var mlca := _date(String(b.mlca_date))
 	var lines := [T.t("finance.rule.bsa", {"usd": Fmt.usd(int(b.ctr_threshold_usd))})]
 	if Finance.mlca_in_force(s, Game.content):
 		lines.append(T.t("finance.rule.mlcaNow", {"date": mlca}))
 	else:
-		lines.append(T.t("finance.rule.splitOk"))
+		var watch: String = b.get("structuring_watch_date", "")
+		var wn := {"date": _date(watch), "n": int(b.get("structuring_watch_treasury", 0))}
+		if watch != "" and Finance.watch_in_force(s, Game.content):
+			lines.append(T.t("finance.rule.watchNow", wn))
+		else:
+			lines.append(T.t("finance.rule.splitOk"))
+			if watch != "":
+				lines.append(T.t("finance.rule.watchAhead", wn))
 		lines.append(T.t("finance.rule.mlcaAhead", {"date": mlca}))
 	lines.append(T.t("finance.rule.escrow", {"n": b.escrow_min_loyalty}))
 	for l in lines:
 		v.add_child(Style.para("— " + l, LEFT_W - 36, Style.mono(), 12, Style.INK))
 	p.add_child(v)
 	return p
+
+
+static func _date(iso: String) -> String:
+	var parts: PackedStringArray = iso.split("-")
+	return Fmt.date({"year": int(parts[0]), "month": int(parts[1]), "day": int(parts[2])}) if parts.size() == 3 else iso
 
 
 # ——— Агенты и транш ———
@@ -249,7 +260,7 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 			if part.ctr:
 				line += " — " + T.t("finance.ctr")
 			if part.structuring:
-				line += " — " + T.t("finance.structuring")
+				line += " — " + T.t("finance.structuringWatch" if part.get("watch", false) else "finance.structuring")
 			pv.add_child(Style.para(line, RIGHT_W - 32, Style.mono(), 13, Color("#e2826f") if part.ctr or part.structuring else Style.PAPER))
 		var tot: Dictionary = plan.total
 		pv.add_child(Style.para(T.t("finance.total", {

@@ -314,7 +314,7 @@ static func _pay(ctx: Dictionary) -> void:
 				inst = "legend"
 			elif int(ctx.s.agents[id].loyalty) >= int(b.escrow_min_loyalty):
 				inst = "escrow"
-			elif not Finance.mlca_in_force(ctx.s, c):
+			elif not Finance.mlca_in_force(ctx.s, c) and not Finance.watch_in_force(ctx.s, c):
 				parts = mini(int(b.max_parts), int(ceil(left / float(b.ctr_threshold_usd))))
 		_do(ctx, {"type": "pay_agent", "target_id": id, "amount": left, "instrument": inst, "parts": parts})
 

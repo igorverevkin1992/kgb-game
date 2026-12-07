@@ -586,6 +586,9 @@ static func _build() -> void:
 		"finance": Schema.obj({
 			"ctr_threshold_usd": Schema.i(1), "ctr_treasury": delta, "structuring_treasury": delta,
 			"mlca_date": Schema.s("^\\d{4}-\\d{2}-\\d{2}$", "дата в формате ГГГГ-ММ-ДД"),
+			# Законопроект одобрен Сенатом: банки уже проверяют дробление (след меньше, чем по закону).
+			"structuring_watch_date": Schema.opt(Schema.s("^(\\d{4}-\\d{2}-\\d{2})?$", "дата в формате ГГГГ-ММ-ДД"), ""),
+			"structuring_watch_treasury": Schema.opt(delta, 0),
 			"op_expense_usd": Schema.i(0), "max_parts": Schema.i(1, 5),
 			"lifestyle_factor": Schema.n(0, 5), "lifestyle_decay": Schema.i(0, 100), "lifestyle_danger_treasury": delta,
 			"loyalty_unpaid_week": Schema.i(0, 100), "loyalty_promise_cash": delta, "loyalty_promise_escrow": delta,

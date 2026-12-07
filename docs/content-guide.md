@@ -464,7 +464,8 @@ tools/validate.sh
 - `lies` — раз в сколько недель Центр сверяет донесения и с какой вероятностью вскрывает ложь.
 - `finance` — банковский контроль и выплаты: порог отчёта 4789 (`ctr_threshold_usd`) и его
   след (`ctr_treasury`), след дробления после закона (`structuring_treasury`, дата закона
-  `mlca_date`), оперативные расходы на выезд (`op_expense_usd`), сколько частей можно сделать
+  `mlca_date`) и до него, когда законопроект одобрен Сенатом и банки уже проверяют вклады
+  (`structuring_watch_treasury`, с даты `structuring_watch_date`), оперативные расходы на выезд (`op_expense_usd`), сколько частей можно сделать
   (`max_parts`), образ жизни (`lifestyle_factor`, `lifestyle_decay`, `lifestyle_danger_treasury`),
   лояльность (`loyalty_unpaid_week`, `loyalty_promise_cash`, `loyalty_promise_escrow`,
   `loyalty_per_1000_extra`) и её пороги (`escrow_min_loyalty`, `reports_min_loyalty`).

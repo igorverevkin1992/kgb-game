@@ -210,7 +210,7 @@ static func _state_spec() -> Dictionary:
 		})},
 		"payments": Schema.arr(Schema.obj({
 			"target_id": Schema.s(), "week": Schema.i(1), "amount": Schema.i(1), "instrument": Schema.e(Finance.INSTRUMENTS),
-			"ctr": {"type": "bool"}, "structuring": {"type": "bool"}, "treasury": Schema.i(0), "lifestyle": Schema.i(0),
+			"ctr": {"type": "bool"}, "structuring": {"type": "bool"}, "watch": Schema.opt({"type": "bool"}, false), "treasury": Schema.i(0), "lifestyle": Schema.i(0),
 			"loyalty": Schema.i(), "completes_promise": {"type": "bool"},
 		})),
 		"tapes": Schema.arr(Schema.obj({
