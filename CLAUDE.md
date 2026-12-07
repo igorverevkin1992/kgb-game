@@ -31,7 +31,7 @@ tools/ui-test.sh [фильтр]    # сценарии интерфейса по�
 tools/export.sh windows|web|all   # build/windows/GodShpionov.exe (+ Steam), build/web/
 tools/export.sh release      # релиз: build/release, build/release-demo (без автора, журнала и steam_appid.txt)
 tools/telemetry-report.sh [папка] # сводка журналов плейтеста (session-*.jsonl)
-tools/balance.sh             # балансный прогон: автоигрок проходит кампанию тремя стратегиями
+tools/balance.sh             # балансный прогон: автоигрок проходит кампанию всеми стратегиями
 tools/store-shots.sh         # скриншоты для магазинов 1920×1080 → build/store/screenshots/
 tools/store-art.sh [имя]     # заглушки капсул Steam и обложек VK Play → build/store/art/
 tools/trailer.sh             # черновой трейлер (Movie Maker + ffmpeg) → build/store/trailer.mp4
