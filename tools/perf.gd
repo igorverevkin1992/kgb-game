@@ -19,13 +19,26 @@ func _ready() -> void:
 	print("Состояние: фаза %d, неделя %d, журнал %d событий" % [s.act, s.week, s.log.size()])
 	for v in [""] + Game.VIEWS:
 		Game.view = v
+		# Прогрев: первая сборка загружает текстуры, её в замер не берём.
+		(ModuleView.build(v) if v != "" else DeskView.build()).free()
 		var t0 := Time.get_ticks_usec()
 		var nodes := 0
 		for i in REPEAT:
 			var n: Control = ModuleView.build(v) if v != "" else DeskView.build()
 			nodes = _count(n)
 			n.free()
-		print("  %-14s %6.1f мс  узлов %d" % [v if v != "" else "стол", (Time.get_ticks_usec() - t0) / 1000.0 / REPEAT, nodes])
+		var total := (Time.get_ticks_usec() - t0) / 1000.0 / REPEAT
+		var inner := ""
+		if v != "":
+			var t := Time.get_ticks_usec()
+			for i in REPEAT:
+				ModuleView._content(v).free()
+			var tc := (Time.get_ticks_usec() - t) / 1000.0 / REPEAT
+			t = Time.get_ticks_usec()
+			for i in REPEAT:
+				ModuleView._edge(v).free()
+			inner = "  (содержимое %.1f, кромка %.1f)" % [tc, (Time.get_ticks_usec() - t) / 1000.0 / REPEAT]
+		print("  %-14s %6.1f мс  узлов %d%s" % [v if v != "" else "стол", total, nodes, inner])
 	var t1 := Time.get_ticks_usec()
 	var text := Saves.serialize(s)
 	var t2 := Time.get_ticks_usec()

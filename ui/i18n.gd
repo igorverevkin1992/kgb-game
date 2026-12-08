@@ -35,6 +35,19 @@ static func t(key: String, params := {}) -> String:
 	return tpl
 
 
+## Неразрывные пробелы в суммах: «11 400 долларов» не переносится по частям — так же, как суммы
+## из Fmt.usd. Авторы пишут обычный пробел, замена — при выводе.
+static var _sum_re: RegEx
+
+
+static func nbsp(s: String) -> String:
+	if not s.contains(" "):
+		return s
+	if _sum_re == null:
+		_sum_re = RegEx.create_from_string("(\\d) (?=\\d{3}(?!\\d)|доллар)")
+	return _sum_re.sub(s, "$1\u00a0", true)
+
+
 ## Есть ли такая строка интерфейса.
 static func has(key: String) -> bool:
 	_load()
@@ -63,7 +76,7 @@ static func loc(text: Variant) -> String:
 		return str(text)
 	if lang == "en" and String(text.get("en", "")) != "":
 		return text.en
-	var out: String = text.get("ru", "")
+	var out: String = nbsp(text.get("ru", ""))
 	if track and text.has("_src"):
 		seen[AuthorMode.norm(out)] = text._src
 	return out

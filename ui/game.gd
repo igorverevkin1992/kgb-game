@@ -310,6 +310,8 @@ func _event_sound(events: Array) -> void:
 
 func new_game(ironman := false) -> void:
 	var r := Campaign.new_campaign(content, new_difficulty)
+	# Метка кампании: контрольные точки прежней игры в списке загрузки помечаются.
+	r.state.campaign_id = "%d-%d" % [Time.get_unix_time_from_system(), randi() % 100000]
 	if ironman:
 		r.state.flags.append(Campaign.IRONMAN_FLAG)
 	if demo_build and Campaign.demo_last_act(content) > 0:

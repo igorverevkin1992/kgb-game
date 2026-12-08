@@ -288,6 +288,8 @@ static func _slot_label(info: Dictionary) -> String:
 	var at: String = Fmt.saved_at(String(info.saved_at))
 	var line := "%s · %s · %s — %s" % [Fmt.op_phase(info.act), T.t("calendar.week", {"week": info.week}), T.t("phase." + info.phase), at]
 	line += " · " + T.t("difficulty.%s.name" % info.get("difficulty", Difficulty.DEFAULT))
+	if String(info.get("campaign_id", "")) != String(Game.state.get("campaign_id", "")):
+		line += " · " + T.t("saves.otherCampaign")
 	if int(info.get("play_seconds", 0)) > 0:
 		line += " · " + T.t("service.playTime", {"time": Fmt.duration(int(info.play_seconds))})
 	return line

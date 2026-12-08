@@ -169,6 +169,7 @@ static func _state_spec() -> Dictionary:
 		"radio": Schema.opt({"type": "bool"}, false),
 		"play_seconds": Schema.opt(Schema.i(0, 100000000), 0),
 		"difficulty": Schema.opt(Schema.e(Difficulty.LEVELS), Difficulty.DEFAULT),
+		"campaign_id": Schema.opt(Schema.s(), ""),
 		"reports": Schema.opt({"type": "dict", "of": Schema.obj({"week": Schema.i(0, 200), "dialog_id": Schema.s()})}, {}),
 		"away": Schema.opt({"type": "dict", "of": Schema.i(0, 200)}, {}),
 		"evidence": Schema.opt({"type": "dict", "of": Schema.obj({"found": strs, "tried": strs})}, {}),
@@ -233,7 +234,7 @@ static func slot_info(storage, slot: String, content: Dictionary) -> Dictionary:
 	var s: Dictionary = r.state
 	return {"slot": slot, "act": s.act, "week": s.week, "phase": s.phase, "saved_at": r.saved_at,
 		"ironman": Campaign.is_ironman(s), "ended": s.ending != null, "play_seconds": int(s.get("play_seconds", 0)),
-		"difficulty": Difficulty.level_of(s)}
+		"difficulty": Difficulty.level_of(s), "campaign_id": String(s.get("campaign_id", ""))}
 
 
 ## Загрузка слота; основной файл повреждён или пропал посреди записи — резервная копия

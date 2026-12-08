@@ -107,6 +107,7 @@ static func new_campaign(raw_content: Dictionary, level := "") -> Dictionary:
 		"polygraph": null,
 		"rng": b.start.seed,
 		"difficulty": level,
+		"campaign_id": "",
 		"ending": null,
 		"log": [],
 	}
@@ -1578,11 +1579,27 @@ static func clue_by_id(content: Dictionary, id: String) -> Dictionary:
 	return {}
 
 
+## Указатель документов по id: строится заново, когда меняется сам список (другой контент,
+## уровень сложности или тест, дописавший документ). Линейный поиск на каждый вызов к пятой
+## фазе стоил миллисекунды на одну перестройку «Входящих».
+static var _cable_src = null
+static var _cable_n := -1
+static var _cable_idx := {}
+
+
 static func cable_by_id(content: Dictionary, id: String) -> Dictionary:
-	for c in content.cables:
-		if c.cable_id == id:
-			return c
-	return {}
+	var list: Array = content.cables
+	if not is_same(list, _cable_src) or list.size() != _cable_n:
+		_cable_src = list
+		_cable_n = list.size()
+		_cable_idx = {}
+		for c in list:
+			_cable_idx[c.cable_id] = c
+	var c: Dictionary = _cable_idx.get(id, {})
+	if not c.is_empty() and c.cable_id != id:  # документ переименовали на месте — пересобрать
+		_cable_src = null
+		return cable_by_id(content, id)
+	return c
 
 
 static func _op_title(content: Dictionary, id: String) -> String:

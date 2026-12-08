@@ -65,6 +65,26 @@ func scene_menu_continue_and_load() -> void:
 	ok(not Game.menu_open, "загружено, за столом")
 
 
+## Контрольные точки прежней кампании помечены; «Об игре» объясняет уровни сложности.
+func scene_menu_old_checkpoints_and_about() -> void:
+	await _menu(true)
+	Game.save_to_slot("manual-1")
+	Game.new_game()
+	Game.menu_open = true
+	Game.changed.emit()
+	await frames()
+	await press("menu-load")
+	has_text("menu-page", "из прошлой кампании")
+	var cur: String = Overlays._slot_label(Saves.slot_info(Game.storage, Saves.AUTOSAVE, Game.content))
+	ok(not cur.contains("из прошлой кампании"), "текущая кампания без пометки: " + cur)
+	await press("menu-back")
+	await press("menu-about")
+	for lv in Difficulty.LEVELS:
+		ok(exists("about-difficulty-" + lv), "уровень в «Об игре»: " + lv)
+	has_text("about-difficulty-resident", "Сложный уровень")
+	await shot("menu-about")
+
+
 func scene_menu_ironman_and_settings() -> void:
 	await _menu(true)
 	await press("menu-settings")

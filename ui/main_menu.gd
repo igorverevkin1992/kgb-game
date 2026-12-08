@@ -59,7 +59,8 @@ static func build() -> Control:
 	if can_continue:
 		v.add_child(_item("continue", T.t("menu.continue"), Game.menu_continue))
 		if not info.is_empty():
-			var sub := Style.label(Overlays._slot_label(info), Style.mono(), 13, Color(Style.PAPER, 0.6), false)
+			# Перенос по ширине колонки меню: длинная строка уходила под лист открытого пункта.
+			var sub := Style.para(Overlays._slot_label(info), 420, Style.mono(), 13, Color(Style.PAPER, 0.6))
 			sub.name = "menu-continue-info"
 			v.add_child(sub)
 	if Game.save_notice != "":
@@ -124,6 +125,13 @@ static func _page(page: String) -> Control:
 			Overlays._settings_tab(v)
 		"about":
 			v.add_child(Style.para(T.t("menu.aboutText", {"key": "[F8]"}), PAPER_W - 96, Style.serif(), 17, Style.INK))
+			# Уровни сложности: что меняется (выбирается при новой игре, в кампании не меняется).
+			v.add_child(Overlays._h3(T.t("menu.aboutDifficulty")))
+			for lv in Difficulty.LEVELS:
+				var line := "%s. %s" % [T.t("difficulty.%s.name" % lv), T.t("difficulty.%s.text" % lv)]
+				var pl := Style.para(line, PAPER_W - 96, Style.serif(), 16, Style.INK)
+				pl.name = "about-difficulty-" + lv
+				v.add_child(pl)
 	var back := Style.paper_button("%s  [Esc]" % T.t("menu.back"), "menu-back")
 	back.pressed.connect(Game.set_menu_page.bind(""))
 	v.add_child(back)
