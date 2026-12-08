@@ -124,7 +124,30 @@ static func initial_target_state(t: Dictionary) -> Dictionary:
 
 # ——— Главная функция ———
 
-static func dispatch(state: Dictionary, raw_content: Dictionary, action: Dictionary) -> Dictionary:
+## Строковые поля действий: недостающие становятся "" (неполное действие отклоняется
+## по-русски, а не роняет движок). Числа и словари читаются через get с умолчанием.
+## (decision, operative, time — со своими умолчаниями, их не трогаем.)
+const STRING_FIELDS := ["type", "access", "action", "axis", "cable_id", "card_id", "channel", "clue_id",
+	"instrument", "op_id", "option_id", "prep_id", "result", "target_id", "tone", "choice_id", "dialog_id",
+	"decision_id", "item_id", "detail_id", "task_id", "report", "request"]
+
+## Поля-словари и списки: значение другого типа отбрасывается (как будто поля нет).
+const SHAPED_FIELDS := {"choices": TYPE_DICTIONARY, "answers": TYPE_DICTIONARY, "route": TYPE_ARRAY, "cable_ids": TYPE_ARRAY,
+	"amount": TYPE_INT, "parts": TYPE_INT, "rehearsal": TYPE_BOOL, "cancel": TYPE_BOOL}
+
+
+static func dispatch(state: Dictionary, raw_content: Dictionary, raw_action: Dictionary) -> Dictionary:
+	var action := raw_action.duplicate()
+	for k in STRING_FIELDS:
+		if not (action.get(k) is String):
+			action[k] = str(action[k]) if action.get(k) is StringName else ""
+	for k in SHAPED_FIELDS:
+		if action.has(k) and typeof(action[k]) != SHAPED_FIELDS[k]:
+			# Числа из JSON приходят float — их оставляем целыми.
+			if SHAPED_FIELDS[k] == TYPE_INT and action[k] is float:
+				action[k] = int(action[k])
+			else:
+				action.erase(k)
 	# Числа баланса — с поправками уровня сложности этой кампании.
 	var content := Difficulty.of(raw_content, state)
 	if state.ending != null:
@@ -175,8 +198,9 @@ static func dispatch(state: Dictionary, raw_content: Dictionary, action: Diction
 			if not Meeting.is_exit(action.op_id) and s.planned_ops.filter(func(id): return not Meeting.is_exit(id)).size() >= int(content.balance.ops.per_week):
 				return _reject(state, "На неделю можно подготовить не больше %d выходов" % content.balance.ops.per_week)
 			var expense := int(content.balance.finance.op_expense_usd)
-			if int(s.fund_usd) < expense:
-				return _reject(state, "В валютных средствах нет %d долларов на оперативные расходы" % expense)
+			var ferr := cost_error(s, content, -expense)
+			if ferr != "":
+				return _reject(state, ferr)
 			var route: Array = action.get("route", [])
 			if not MapGeo.analyze_route(content, route).blocking.is_empty():
 				return _reject(state, "Проверочный маршрут — это три разные бытовые точки на карте")
@@ -359,7 +383,7 @@ static func dispatch(state: Dictionary, raw_content: Dictionary, action: Diction
 			if clue_id != "" and not Meeting.available_trumps(s, content, s.meeting).any(func(t): return t.clue_id == clue_id):
 				return _reject(state, "Эти сведения сейчас не предъявить: они должны быть приобщены к делу и ещё не использованы")
 			s.meeting = Meeting.apply_turn(d, s.meeting, action.tone, clue_id, Meeting.is_coercive(content, s.meeting.target_id, action.tone, clue_id))
-			if s.meeting.anxiety >= Meeting.max_anxiety(d):
+			if s.meeting.anxiety >= Meeting.max_anxiety(d) or Meeting.talked_out(d, s.meeting):
 				_finish_meeting(ctx, "failed")
 
 		"meeting_offer":
@@ -401,6 +425,9 @@ static func dispatch(state: Dictionary, raw_content: Dictionary, action: Diction
 			var o := Decisions.option(d, action.get("option_id", ""))
 			if o.is_empty():
 				return _reject(state, "Выберите один из вариантов")
+			var derr := cost_error(s, content, int(o.effects.get("fund_usd", 0)))
+			if derr != "":
+				return _reject(state, derr)
 			_decide(ctx, d, o)
 
 		"reply_letter":
@@ -997,6 +1024,22 @@ static func _check_goal(ctx: Dictionary) -> void:
 				and (not def.goal.settle_promise or (s.agents.has(id) and s.agents[id].promise_kept)):
 			s.goal_reached = true
 			return
+
+
+## Свободные валютные средства: остаток за вычетом оперативных расходов на подготовленные выходы
+## (их спишут вечером, поэтому тратить эти деньги на другое нельзя).
+static func free_fund(s: Dictionary, content: Dictionary) -> int:
+	return int(s.fund_usd) - s.planned_ops.size() * int(content.balance.finance.op_expense_usd)
+
+
+## Ошибка, если расход (отрицательное изменение фонда) больше свободных средств; "" — денег хватает.
+static func cost_error(s: Dictionary, content: Dictionary, fund_delta: int) -> String:
+	if fund_delta >= 0 or -fund_delta <= free_fund(s, content):
+		return ""
+	var free := maxi(0, free_fund(s, content))
+	if s.planned_ops.is_empty():
+		return "Не хватает валютных средств: нужно %d долларов, в наличии %d" % [-fund_delta, free]
+	return "Не хватает валютных средств: нужно %d долларов, свободно %d — остальное отложено на подготовленные выходы" % [-fund_delta, free]
 
 
 static func _change_fund(ctx: Dictionary, delta: int, reason: String, ref := "") -> void:

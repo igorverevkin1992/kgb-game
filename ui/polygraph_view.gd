@@ -52,6 +52,12 @@ static func _prep(s: Dictionary, p: Dictionary, e: Dictionary) -> Control:
 	var slots := Style.label(T.t("polygraph.slots", {"used": p.prep.size(), "of": p.slots}), Style.form(true), 14, Style.INK)
 	slots.name = "polygraph-slots"
 	v.add_child(slots)
+	# Общая причина (проверка идёт, время вышло) — одной строкой, а не под каждым пунктом.
+	var common := Polygraph.prep_closed(s)
+	if common != "":
+		var cl := Style.para(common, w, Style.mono(), 13, Style.STAMP_RED)
+		cl.name = "polygraph-prep-closed"
+		v.add_child(cl)
 	for o in e.prep_options:
 		var box := Style.vbox(3)
 		box.name = "prep-" + o.prep_id
@@ -59,7 +65,7 @@ static func _prep(s: Dictionary, p: Dictionary, e: Dictionary) -> Control:
 		box.add_child(Style.para(T.loc(o.text) + " " + _prep_fx(o, e, p.source), w, Style.mono(), 12, Color(Style.INK, 0.75)))
 		if p.prep.has(o.prep_id):
 			box.add_child(Style.stamp(T.t("polygraph.prepDone"), Style.STAMP_RED, 12, -2))
-		else:
+		elif common == "":
 			var err := Polygraph.prep_error(s, c, o.prep_id)
 			if err == "":
 				var b := Style.paper_button(T.t("polygraph.prepDo"), "prep-do-" + o.prep_id)

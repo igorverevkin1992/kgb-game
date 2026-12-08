@@ -40,9 +40,15 @@ static func build(d: Dictionary) -> Control:
 		if chosen == "":
 			var b := Style.paper_button(T.t("decision.choose"), "decide-%s-%s" % [d.decision_id, o.option_id])
 			b.pressed.connect(Game.dispatch.bind({"type": "decide", "decision_id": d.decision_id, "option_id": o.option_id}))
+			var cost := Campaign.cost_error(Game.state, Game.content, int(o.effects.get("fund_usd", 0)))
+			b.disabled = cost != ""
 			var row := Style.hbox(8)
 			row.add_child(b)
 			ov.add_child(row)
+			if cost != "":
+				var no := Style.para(cost, W - 140, Style.mono(), 13, Style.STAMP_RED)
+				no.name = "decide-cost-" + o.option_id
+				ov.add_child(no)
 		elif chosen == o.option_id:
 			ov.add_child(Style.stamp(T.t("decision.stamp"), Style.STAMP_RED, 14, -3))
 			var out := Style.para(T.loc(o.outcome), W - 140, Style.serif(false, true), 16, Style.INK)

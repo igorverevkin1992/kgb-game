@@ -268,6 +268,13 @@ static func _calculator(s: Dictionary, id: String) -> Control:
 			RIGHT_W - 32, Style.mono(), 13, Color(Style.PAPER, 0.85)))
 		if tot.ctr == 0 and f.instrument == "cash":
 			pv.add_child(Style.para(T.t("finance.noCtr"), RIGHT_W - 32, Style.mono(), 13, Color("#a9c89c")))
+		# Сколько останется на выходы в город: без этого игрок может истратить всё на транш.
+		var rest := Campaign.free_fund(s, c) - int(f.amount)
+		var expense := int(c.balance.finance.op_expense_usd)
+		var lo := Style.para(T.t("finance.leftover", {"left": Fmt.usd(rest), "usd": Fmt.usd(expense)}), RIGHT_W - 32, Style.mono(), 13,
+			Color("#e2826f") if rest < expense * int(c.balance.ops.per_week) else Color(Style.PAPER, 0.85))
+		lo.name = "tranche-leftover"
+		pv.add_child(lo)
 	v.add_child(pv)
 	var send := Style.button(T.t("finance.send"), "tranche-send", Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
 	send.disabled = plan.error != "" or not ["day", "evening"].has(s.phase)

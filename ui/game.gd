@@ -137,10 +137,11 @@ func _ready() -> void:
 	add_child(steam)
 	telemetry = Telemetry.new()
 	add_child(telemetry)
-	var args := OS.get_cmdline_user_args()
+	# Отладочные ключи (--act=N, --new, --desk) в релизной сборке не действуют.
+	var args: PackedStringArray = PackedStringArray() if release_build else OS.get_cmdline_user_args()
 	for a in args:
 		if a.begins_with("--act="):
-			debug_act = clampi(int(a.trim_prefix("--act=")), 1, 4)
+			debug_act = clampi(int(a.trim_prefix("--act=")), 1, content.campaign.acts.size())
 	_load_settings()
 	_prepare_author()
 	sound.start_ambient()

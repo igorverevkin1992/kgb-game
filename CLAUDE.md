@@ -32,6 +32,8 @@ tools/export.sh windows|web|all   # build/windows/GodShpionov.exe (+ Steam), bui
 tools/export.sh release      # релиз: build/release, build/release-demo (без автора, журнала и steam_appid.txt)
 tools/telemetry-report.sh [папка] # сводка журналов плейтеста (session-*.jsonl)
 tools/balance.sh             # балансный прогон: автоигрок проходит кампанию всеми стратегиями
+tools/coverage.sh            # охват контента: что автоигрок не встретил ни в одной стратегии
+tools/fuzz.sh [шагов] [зерно] # фаззер движка: случайные действия, инварианты, загрузка сохранения
 tools/store-shots.sh         # скриншоты для магазинов 1920×1080 → build/store/screenshots/
 tools/store-art.sh [имя]     # заглушки капсул Steam и обложек VK Play → build/store/art/
 tools/trailer.sh             # черновой трейлер (Movie Maker + ffmpeg) → build/store/trailer.mp4
@@ -207,7 +209,7 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   итогового экрана; `ending:campaign_complete` в архиве — любая из четырёх. Эпилог концовки —
   листы `arc_end_<концовка>`. Балансный прогон — `engine/autoplay.gd` (стратегии careful, rush,
   hasty и «средние» с одной ошибкой — `SLIPS`: trusting → «Двойное дно», unprepared → «Обмен
-  тенями», busy → «Пиррова победа», spendthrift → арест «крота»), `tools/balance.sh`, тест
+  тенями», busy → «Пиррова победа», spendthrift и impatient → арест «крота»), `tools/balance.sh`, тест
   `tests/test_balance.gd`; понедельная траектория шкал и Доверие по причинам — `tools/balance_trace.gd`.
   Сложность поднята (декабрь 2026): ошибочное заключение и подсказка-ответ стоят Доверия
   (`balance.analysis`), стартовый фонд 30 000 долларов, тихая неделя −3 наружки.
@@ -268,6 +270,18 @@ tools/trailer.sh             # черновой трейлер (Movie Maker + ff
   встречи растягивается на свободное место. Подписи карты не выходят за рамку (`MapCanvas._text`).
   Ячейка доски — сила мотива словом (`BoardView.strength`), число — в подсказке; штамп документа —
   «К разбору», пока не сняты сведения. Полный `tools/ui-test.sh` очищает `build/screens/`.
+- Аудит, декабрь 2026 (четвёртый): валютные средства не уходят в минус — `Campaign.free_fund` (фонд минус
+  расходы подготовленных выходов) и `Campaign.cost_error` в `plan_op`, `Finance.plan`, `decide`,
+  `Paperwork.resolve_error`, `CentreTasks.answer_error` (`fund_cost`), `Meeting.conversation_error`
+  (`fund_cost`); кнопки без денег неактивны с причиной, в транше — остаток (`tranche-leftover`).
+  Разговор или встреча на связи, исчерпавшие темы без контакта, — неудача (`Meeting.talked_out`).
+  Поля действий нормализуются в начале `dispatch` (`STRING_FIELDS`, `SHAPED_FIELDS`), тест `test_actions`.
+  Пропущенный ключ `ru.json` — `T.missing`, UI-сценарий проваливается. Сборки VK Play — с признаком
+  `release`, без ID эмуляции пропускаются; отладочные ключи запуска в релизе не действуют.
+  Автоигрок: «нетерпеливый» (`impatient` — все аресты в одну ночь), исследователи `explore_N`
+  (`EXPLORERS`, ошибки по зерну `EXPLORER_SLIPS`, выбирают ещё не открытые ветки — `explored`),
+  обещанное агенту платит до выходов; охват — `engine/coverage.gd`, тест `test_coverage` (пределы по
+  видам), прогоны стратегий в тестах — из кэша `H.autoplay`. Фаззер — `tools/fuzz.gd`.
 - Стиль бесед: ответ (`reply`) не начинается с повтора слов героя с многоточием — предупреждение
   валидатора `echo` (`ContentRules._echo`); встречный вопрос допустим.
 - Сюжетные линии: документы по условию `cable.requires_flags` (приходят утром после флага);

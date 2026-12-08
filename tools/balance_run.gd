@@ -10,7 +10,7 @@ func _init() -> void:
 	# Уровни сложности: осторожный, торопливый и «средние» на лёгком и сложном уровне.
 	for level in Difficulty.LEVELS:
 		if level != Difficulty.DEFAULT:
-			for st in ["careful", "rush", "trusting", "unprepared", "busy", "spendthrift"]:
+			for st in Autoplay.STRATEGIES.filter(func(x): return x != "hasty"):
 				runs.append([st, level])
 	for run in runs:
 		var st: String = run[0]

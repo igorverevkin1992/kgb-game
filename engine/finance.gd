@@ -90,8 +90,8 @@ static func plan(s: Dictionary, content: Dictionary, target_id: String, amount: 
 		out.error = "Выберите инструмент выплаты"
 	elif amount <= 0:
 		out.error = "Сумма должна быть больше нуля"
-	elif amount > int(s.fund_usd):
-		out.error = "В валютных средствах только %d долларов" % s.fund_usd
+	elif Campaign.cost_error(s, content, -amount) != "":
+		out.error = Campaign.cost_error(s, content, -amount)
 	elif parts < 1 or parts > int(b.max_parts) or (instrument != "cash" and parts != 1):
 		out.error = "Депонирование и перевод — одной суммой; наличные — от 1 до %d частей" % b.max_parts
 	elif instrument == "legend" and not legend_available(s, content):

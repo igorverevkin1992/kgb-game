@@ -15,26 +15,51 @@ class_name Autoplay
 ##   trusting    — не уходит от хвоста у тайника с пробным пакетом и принимает пакет без проверки;
 ##   unprepared  — идёт на полиграф без подготовки, а на встрече перед повторной проверкой давит;
 ##   busy        — не отвечает на письма из дома;
-##   spendthrift — платит наличными одной суммой и не тормозит траты «Кроноса».
-const STRATEGIES := ["careful", "rush", "hasty", "trusting", "unprepared", "busy", "spendthrift"]
-const SLIPS := {"trusting": ["package"], "unprepared": ["polygraph"], "busy": ["letters"], "spendthrift": ["money"]}
+##   spendthrift — платит наличными одной суммой и не тормозит траты «Кроноса»;
+##   impatient   — в «Окне арестов» арестует всех в первую ночь.
+##   «исследователи» explore_N (EXPLORERS, для теста охвата контента; в балансный прогон не
+##   входят) — играют как careful, но ведут все разговоры, осматривают вещдоки, ходят на все
+##   выходы, а варианты решений, резолюций, писем и предложений Центра и исход разговоров
+##   выбирают по зерну N: вместе исследователи проходят все ветки. Зерно 1 — полиграф без
+##   подготовки, 2 — худшие ответы на полиграфе, 3 — хвост у тайника с пакетом, но пакет проверяет.
+const STRATEGIES := ["careful", "rush", "hasty", "trusting", "unprepared", "busy", "spendthrift", "impatient"]
+const EXPLORERS := ["explore_0", "explore_1", "explore_2", "explore_3", "explore_4", "explore_5", "explore_6", "explore_7",
+	"explore_8", "explore_9", "explore_10", "explore_11"]
+## Ошибки исследователей по зерну: polygraph — без подготовки, polygraph_worst — ответы, при
+## которых проверка проваливается (путь к «fail»),
+## package_tail — хвост у тайника с пакетом (пакет он проверяет), list_cascade — однажды
+## арестует за ночь на одно дело больше порога каскада, handling_break — срывает встречи на связи,
+## drop_tail — не уходит от хвоста у тайников.
+const EXPLORER_SLIPS := {1: ["polygraph"], 2: ["polygraph", "polygraph_worst"], 3: ["package_tail"],
+	4: ["polygraph", "polygraph_worst", "list_cascade"], 5: ["handling_break"], 6: ["polygraph", "polygraph_worst"],
+	7: ["list_cascade", "drop_tail"], 8: ["polygraph", "polygraph_worst", "drop_tail"], 9: ["drop_tail"],
+	10: ["polygraph", "polygraph_worst"], 11: ["polygraph"]}
+const SLIPS := {"trusting": ["package"], "unprepared": ["polygraph"], "busy": ["letters"], "spendthrift": ["money"], "impatient": ["list"]}
 
 
 ## Ошибка «среднего» игрока в этом месте (SLIPS).
 static func _slip(ctx: Dictionary, part: String) -> bool:
-	return SLIPS.get(ctx.st, []).has(part)
+	return SLIPS.get(ctx.st, []).has(part) or (_explorer(ctx) and EXPLORER_SLIPS.get(_seed(ctx), []).has(part))
 const MAX_WEEKS := 80
 
 
-static func run(raw_content: Dictionary, strategy := "careful", level := "") -> Dictionary:
+## explored — флаги, уже открытые прежними прогонами исследователей (общий словарь: прогон
+## дополняет его своими флагами); исследователь выбирает ветки, которые ещё никто не открывал.
+## record — сохранить состояние в начале каждой недели (states; для фаззера tools/fuzz.gd).
+static func run(raw_content: Dictionary, strategy := "careful", level := "", explored := {}, record := false) -> Dictionary:
 	var s0: Dictionary = Campaign.new_campaign(raw_content, level).state
 	var content := Difficulty.of(raw_content, s0)
-	var ctx := {"c": content, "st": strategy, "s": s0, "errors": [], "snapshots": [], "weeks": {}, "heat": {}}
+	var ctx := {"c": content, "st": strategy, "s": s0, "errors": [], "snapshots": [], "weeks": {}, "heat": {}, "explored": explored}
 	var guard := 0
+	var states: Array = []
 	while ctx.s.ending == null and guard < MAX_WEEKS:
 		guard += 1
+		if record:
+			states.append(ctx.s.duplicate(true))
 		_week(ctx)
-	return {"ending": ctx.s.ending, "state": ctx.s, "weeks": ctx.weeks, "snapshots": ctx.snapshots, "errors": ctx.errors, "heat": ctx.heat}
+	for f in ctx.s.flags:
+		explored[f] = true
+	return {"ending": ctx.s.ending, "state": ctx.s, "weeks": ctx.weeks, "snapshots": ctx.snapshots, "errors": ctx.errors, "heat": ctx.heat, "states": states}
 
 
 static func _do(ctx: Dictionary, a: Dictionary) -> bool:
@@ -60,12 +85,40 @@ static func _careful(ctx: Dictionary) -> bool:
 
 ## Осторожность в финале: part — пакет (package), «Окно арестов» (list), полиграф (polygraph).
 static func _careful_finale(ctx: Dictionary, part: String) -> bool:
-	return _patient(ctx) and not SLIPS.get(ctx.st, []).has(part)
+	return _patient(ctx) and not _slip(ctx, part)
 
 
 ## Проживает фазы целиком (весь сюжет): осторожный и «средние».
 static func _patient(ctx: Dictionary) -> bool:
-	return ctx.st == "careful" or SLIPS.has(ctx.st)
+	return ctx.st == "careful" or SLIPS.has(ctx.st) or _explorer(ctx)
+
+
+static func _explorer(ctx: Dictionary) -> bool:
+	return EXPLORERS.has(ctx.st)
+
+
+static func _seed(ctx: Dictionary) -> int:
+	return int(ctx.st.trim_prefix("explore_")) if _explorer(ctx) else 0
+
+
+## Номер варианта из n для выбора id: careful и «средние» — первый; исследователи — по зерну
+## и id, так что разные зёрна выбирают в одном решении разные варианты.
+## flags — флаг каждого варианта ("" — без флага): вариант с флагом, который ещё никто не
+## открывал, исследователь выбирает в первую очередь.
+static func _pick(ctx: Dictionary, n: int, id := "", flags: Array = []) -> int:
+	if n <= 1 or not _explorer(ctx):
+		return 0
+	var fresh: Array = []
+	for i in flags.size():
+		if String(flags[i]) != "" and not ctx.explored.has(flags[i]) and not ctx.s.flags.has(flags[i]):
+			fresh.append(i)
+	if not fresh.is_empty():
+		return fresh[absi(("%s#%d" % [id, _seed(ctx)]).hash()) % fresh.size()]
+	return absi(("%s#%d" % [id, _seed(ctx)]).hash()) % n
+
+
+static func _flags_of(options: Array) -> Array:
+	return options.map(func(o): return String(o.get("effects", {}).get("flag_set", "")))
 
 
 # ——— Неделя ———
@@ -79,11 +132,12 @@ static func _week(ctx: Dictionary) -> void:
 	_desk(ctx)
 	_do(ctx, {"type": "advance_phase"})  # день
 	_desk(ctx)
+	_pay(ctx)  # обещанное агенту — прежде выходов: деньги на выходы откладываются при планировании
 	_plan_ops(ctx)
-	_pay(ctx)
 	_do(ctx, {"type": "advance_phase"})  # вечер
 	_resolve_ops(ctx)
 	_meetings(ctx)
+	_conversations(ctx)
 	_desk(ctx)
 	_pay(ctx)
 	_do(ctx, {"type": "advance_phase"})  # ночь
@@ -124,10 +178,15 @@ static func _desk(ctx: Dictionary) -> void:
 	# Письма домой: внимательный резидент отвечает тепло (первый вариант), беспечный молчит.
 	if ctx.st != "hasty":
 		for cab in (Family.waiting(ctx.s, c) if not _slip(ctx, "letters") else []):
-			_do(ctx, {"type": "reply_letter", "cable_id": cab.cable_id, "option_id": cab.reply.options[0].option_id})
+			_do(ctx, {"type": "reply_letter", "cable_id": cab.cable_id, "option_id": cab.reply.options[_pick(ctx, cab.reply.options.size(), cab.cable_id)].option_id})
 		# Рапорты с просьбой об указаниях: первая резолюция (беспечный — молчит).
 		for cab in Paperwork.waiting(ctx.s, c):
-			_do(ctx, {"type": "resolve_document", "cable_id": cab.cable_id, "option_id": cab.resolution.options[0].option_id})
+			var ropts: Array = cab.resolution.options
+			var ro: Dictionary = ropts[_pick(ctx, ropts.size(), cab.cable_id, _flags_of(ropts))]
+			if Campaign.cost_error(ctx.s, c, int(ro.effects.get("fund_usd", 0))) != "":
+				ro = ropts[0]
+			_do(ctx, {"type": "resolve_document", "cable_id": cab.cable_id, "option_id": ro.option_id})
+	_evidence(ctx)
 	for t in c.targets:
 		_board(ctx, t)
 	_package(ctx)
@@ -149,8 +208,18 @@ static func _tasks(ctx: Dictionary) -> void:
 		for q in t.questions:
 			var right := CentreTasks.correct(ctx.s, ctx.c, q)
 			var opts: Array = CentreTasks.options(ctx.s, ctx.c, q)
-			answers[q.q_id] = right if right != "" else opts[mini(1, opts.size() - 1)].id
+			answers[q.q_id] = right if right != "" else opts[_task_pick(ctx, opts, t.task_id + q.q_id)].id
+		if CentreTasks.answer_error(ctx.s, ctx.c, t.task_id, answers).begins_with("Не хватает"):
+			for q in t.questions:
+				if q.has("options"):
+					answers[q.q_id] = q.options[0].id
 		_do(ctx, {"type": "answer_task", "task_id": t.task_id, "answers": answers})
+
+
+## Предложение в задании Центра: осторожный — второй вариант («сохранить объём»),
+## исследователи — по зерну.
+static func _task_pick(ctx: Dictionary, opts: Array, id: String) -> int:
+	return _pick(ctx, opts.size(), id, _flags_of(opts)) if _explorer(ctx) else mini(1, opts.size() - 1)
 
 
 static func _decision_choice(ctx: Dictionary, d: Dictionary) -> String:
@@ -158,6 +227,13 @@ static func _decision_choice(ctx: Dictionary, d: Dictionary) -> String:
 		var pref := {"dec_a3_defector": "calm", "dec_a2_monopoly": "game"}
 		if pref.has(d.decision_id) and not Decisions.option(d, pref[d.decision_id]).is_empty():
 			return pref[d.decision_id]
+	var want: Dictionary = d.options[_pick(ctx, d.options.size(), d.decision_id, _flags_of(d.options))]
+	if _explorer(ctx) and Campaign.cost_error(ctx.s, ctx.c, int(want.effects.get("fund_usd", 0))) == "":
+		return want.option_id
+	# Первый вариант, на который хватает валютных средств (у каждого решения есть бесплатный).
+	for o in d.options:
+		if Campaign.cost_error(ctx.s, ctx.c, int(o.effects.get("fund_usd", 0))) == "":
+			return o.option_id
 	return d.options[0].option_id
 
 
@@ -235,7 +311,8 @@ static func _op_priority(ctx: Dictionary, op: Dictionary) -> int:
 		p += 5
 	if Dangle.package_ops(ctx.c).has(op.op_id) and ctx.s.get("package") != null and not ctx.s.package.rejected:
 		p = 0
-	return p
+	# Исследователь ходит на все выходы, когда есть место.
+	return maxi(p, 1) if _explorer(ctx) and p == 0 and not Dangle.package_ops(ctx.c).has(op.op_id) else p
 
 
 static func _resolve_ops(ctx: Dictionary) -> void:
@@ -243,7 +320,8 @@ static func _resolve_ops(ctx: Dictionary) -> void:
 		var op := Campaign.op_by_id(ctx.c, id)
 		var tail := Campaign.tail_present(ctx.s, op, ctx.c)
 		# Доверчивый не уходит от хвоста у тайника с пробным пакетом: пакет подменят.
-		var hurry: bool = _slip(ctx, "package") and Dangle.package_ops(ctx.c).has(id)
+		var hurry: bool = (_slip(ctx, "package") or _slip(ctx, "package_tail")) and Dangle.package_ops(ctx.c).has(id)
+		hurry = hurry or (_slip(ctx, "drop_tail") and op.type == "dead_drop_load" and not Dangle.package_ops(ctx.c).has(id))
 		_do(ctx, {"type": "resolve_op", "op_id": id, "decision": "abort" if tail and _careful(ctx) and not hurry else "continue"})
 		if ctx.s.meeting != null:  # встреча началась на месте
 			_play_meeting(ctx)
@@ -261,7 +339,76 @@ static func _meetings(ctx: Dictionary) -> void:
 		if nh.is_empty() or Meeting.needs_exit(nh) or Meeting.handling_error(ctx.s, ctx.c, nh.dialog_id) != "":
 			continue
 		_do(ctx, {"type": "start_meeting", "dialog_id": nh.dialog_id})
+		if ctx.s.meeting != null and _slip(ctx, "handling_break"):
+			_break_meeting(ctx)
+			continue
 		_play_meeting(ctx)
+
+
+## Исследователь ведёт все разговоры не с кандидатами (инициативник, родные, инспектор…):
+## по зерну — до согласия или срывает нажимом.
+static func _conversations(ctx: Dictionary) -> void:
+	if not _explorer(ctx):
+		return
+	for d in Meeting.conversations(ctx.s, ctx.c):
+		if Meeting.conversation_error(ctx.s, ctx.c, d.dialog_id) != "":
+			continue
+		if not _do(ctx, {"type": "start_meeting", "dialog_id": d.dialog_id}):
+			continue
+		var ends: Array = [String((d.get("success") if d.get("success") is Dictionary else {}).get("flag_set", "")),
+			String((d.get("failure") if d.get("failure") is Dictionary else {}).get("flag_set", ""))]
+		if _breaking_tones(d, ctx.s.meeting).is_empty():
+			ends[1] = ""
+		if _pick(ctx, 2, d.dialog_id, ends) == 0:
+			_play_meeting(ctx)
+		else:
+			_break_meeting(ctx)
+
+
+## Сорвать идущую встречу, если это возможно; иначе провести её как обычно.
+static func _break_meeting(ctx: Dictionary) -> void:
+	var d := Meeting.dialog_by_id(ctx.c, ctx.s.meeting.dialog_id)
+	var breaking := _breaking_tones(d, ctx.s.meeting)
+	if breaking.is_empty():
+		_play_meeting(ctx)
+		return
+	for tone in breaking:
+		if ctx.s.meeting == null or not _do(ctx, {"type": "meeting_turn", "tone": tone, "clue_id": ""}):
+			break
+	if ctx.s.meeting != null:
+		_do(ctx, {"type": "meeting_abort"})
+
+
+## Тоны, которыми разговор срывается: каждый ход — самый резкий (больше всего настороженности,
+## меньше всего контакта); срыв — настороженность до предела или темы исчерпаны без контакта
+## (Meeting.talked_out). Пусто — сорвать так нельзя.
+static func _breaking_tones(d: Dictionary, meeting: Dictionary) -> Array:
+	var m := meeting
+	var out: Array = []
+	while int(m.beat) < d.beats.size():
+		var best := ""
+		var top := -999
+		for tone in d.beats[m.beat].tones:
+			var fx := Meeting.turn_effects(d, m, tone, "")
+			if int(fx.da) - int(fx.dr) > top:
+				top = int(fx.da) - int(fx.dr)
+				best = tone
+		out.append(best)
+		m = Meeting.apply_turn(d, m, best, "")
+		if int(m.anxiety) >= Meeting.max_anxiety(d) or Meeting.talked_out(d, m):
+			return out
+	return []
+
+
+## Вещдоки: исследователь осматривает все верные детали поступивших предметов.
+static func _evidence(ctx: Dictionary) -> void:
+	if not _explorer(ctx):
+		return
+	for it in Evidence.arrived(ctx.s, ctx.c):
+		for side in it.sides:
+			for dt in side.details:
+				if dt.correct and Evidence.inspect_error(ctx.s, ctx.c, it.item_id, dt.detail_id) == "":
+					_do(ctx, {"type": "inspect_detail", "item_id": it.item_id, "detail_id": dt.detail_id})
 
 
 ## Провести идущую встречу: путь до порога предложения, иначе — прервать контакт.
@@ -338,7 +485,7 @@ static func _pay(ctx: Dictionary) -> void:
 	var b: Dictionary = c.balance.finance
 	for id in Finance.agents(ctx.s):
 		var left := Finance.promise_left(ctx.s, c, id)
-		if left <= 0 or left > int(ctx.s.fund_usd):
+		if left <= 0 or left > Campaign.free_fund(ctx.s, c):
 			continue
 		var inst := "cash"
 		var parts := 1
@@ -377,7 +524,11 @@ static func _list(ctx: Dictionary) -> void:
 	for card in c.list:
 		if ArrestWindow.status(ctx.s, card.card_id) != "pending":
 			continue
-		if not _patient(ctx):
+		if not _careful_finale(ctx, "list"):
+			_do(ctx, {"type": "list_action", "card_id": card.card_id, "action": "arrest"})
+			continue
+		# Исследователь однажды арестует за ночь на одно дело больше порога — каскад.
+		if _slip(ctx, "list_cascade") and not card.howard and not ctx.s.flags.has(ArrestWindow.CASCADE_FLAG) and ArrestWindow.plain_tonight(ctx.s, c) <= after:
 			_do(ctx, {"type": "list_action", "card_id": card.card_id, "action": "arrest"})
 			continue
 		var suspicious: bool = ctx.s.flags.has(Dangle.DANGLE_FLAG)
@@ -409,6 +560,8 @@ static func _polygraph(ctx: Dictionary) -> void:
 	if not _do(ctx, {"type": "polygraph_start", "rehearsal": false}):
 		return
 	var path := polygraph_path(ctx.c, ctx.s) if _careful_finale(ctx, "polygraph") else []
+	if _slip(ctx, "polygraph_worst"):
+		path = polygraph_path(ctx.c, ctx.s, "fail")
 	for mv in path:
 		_do(ctx, mv)
 	# Пути к «pass» нет — первые ответы, первые объяснения.
@@ -426,15 +579,15 @@ static func _polygraph(ctx: Dictionary) -> void:
 
 
 ## Действия до итога «pass» на идущем экзамене (пусто — такого пути нет).
-static func polygraph_path(c: Dictionary, s: Dictionary) -> Array:
+static func polygraph_path(c: Dictionary, s: Dictionary, want := "pass") -> Array:
 	var out: Array = []
-	_pp(c, {"polygraph": s.polygraph.duplicate(true), "agents": s.agents}, [], out)
+	_pp(c, {"polygraph": s.polygraph.duplicate(true), "agents": s.agents}, [], out, want)
 	return out
 
 
-static func _pp(c: Dictionary, s: Dictionary, path: Array, out: Array) -> bool:
+static func _pp(c: Dictionary, s: Dictionary, path: Array, out: Array, want: String) -> bool:
 	if Polygraph.finished(c, s):
-		if Polygraph.verdict(c, s.polygraph.exam, s.polygraph.exam_id) == "pass":
+		if Polygraph.verdict(c, s.polygraph.exam, s.polygraph.exam_id) == want:
 			out.append_array(path)
 			return true
 		return false
@@ -445,12 +598,12 @@ static func _pp(c: Dictionary, s: Dictionary, path: Array, out: Array) -> bool:
 				continue
 			var n := s.duplicate(true)
 			n.polygraph.exam = Polygraph.rationalize(s, o)
-			if _pp(c, n, path + [{"type": "polygraph_rationalize", "option_id": o.option_id}], out):
+			if _pp(c, n, path + [{"type": "polygraph_rationalize", "option_id": o.option_id}], out, want):
 				return true
 		return false
 	for ch in Polygraph.choices(c, s):
 		var n := s.duplicate(true)
 		n.polygraph.exam = Polygraph.answer(c, s, ch)
-		if _pp(c, n, path + [{"type": "polygraph_answer", "choice_id": ch.choice_id}], out):
+		if _pp(c, n, path + [{"type": "polygraph_answer", "choice_id": ch.choice_id}], out, want):
 			return true
 	return false

@@ -111,8 +111,12 @@ static func resolution_block(cable: Dictionary, w: float) -> Control:
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.custom_minimum_size.x = w
 			b.pressed.connect(Game.dispatch.bind({"type": "resolve_document", "cable_id": cable.cable_id, "option_id": o.option_id}))
+			var cost := Campaign.cost_error(s, Game.content, int(o.effects.get("fund_usd", 0)))
+			b.disabled = cost != ""
 			v.add_child(b)
 			v.add_child(Style.para("%s %s" % [T.loc(o.outcome), DecisionView.effects_text(o.effects)], w, Style.mono(), 13, Color(Style.PAPER, 0.9)))
+			if cost != "":
+				v.add_child(Style.para(cost, w, Style.mono(), 13, Color("#e2a27f")))
 	elif done == Paperwork.SILENCE:
 		var sil = cable.resolution.get("silence")
 		var l := Style.para(T.t("doc.resolution.silence", {"what": T.loc(sil.outcome) if sil != null else ""}), w, Style.mono(), 14, Color("#f2b994"))

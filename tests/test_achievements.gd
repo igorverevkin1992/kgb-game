@@ -14,7 +14,7 @@ func test_unlocked_by_events() -> void:
 
 ## Сверка при запуске и загрузке: всё, что заработано в кампании, — по журналу состояния.
 func test_from_log_after_campaign() -> void:
-	var r := Autoplay.run(H.content(), "careful")
+	var r := H.autoplay("careful")
 	var ids := Achievements.from_log(H.content(), r.state)
 	for id in ["ACH_FIRST_AGENT", "ACH_PHASE_ONE", "ACH_PHASE_TWO", "ACH_PHASE_THREE", "ACH_PHASE_FOUR", "ACH_KRONOS",
 			"ACH_NON_DECEPTIVE", "ACH_HANDED_OVER", "ACH_HOME", "ACH_CLEAN_TRIUMPH"]:

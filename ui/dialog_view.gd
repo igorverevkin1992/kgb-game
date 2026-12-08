@@ -424,8 +424,14 @@ static func _candidates(s: Dictionary) -> Control:
 		var cv := Style.vbox(4)
 		var cb := Style.button(T.t("dialog.converse"), "converse-" + d.dialog_id, Style.PAPER, Color("#3d5a32"), Color(Style.PAPER, 0.6), 15)
 		cb.pressed.connect(Game.start_meeting.bind("", d.dialog_id))
+		var cerr := Meeting.conversation_error(s, c, d.dialog_id)
+		cb.disabled = cerr != ""
 		cv.add_child(cb)
 		cv.add_child(Style.para(_stakes(d), 400, Style.mono(), 14, Style.PAPER))
+		if cerr != "":
+			var ce := Style.para(cerr, 400, Style.mono(), 13, Color("#e2a27f"))
+			ce.name = "conversation-error-" + d.dialog_id
+			cv.add_child(ce)
 		crow.add_child(cv)
 		cp.add_child(crow)
 		v.add_child(cp)

@@ -55,9 +55,9 @@ func test_validator_checks_patches() -> void:
 
 
 func test_every_level_is_winnable() -> void:
-	# Безошибочная игра даёт «Чистый триумф» на любом уровне, торопливая на лёгком — арест «крота».
+	# Безошибочная игра даёт «Чистый триумф» на любом уровне; спешка с арестами и на лёгком — арест «крота».
 	for level in ["recruit", "resident"]:
-		var r := Autoplay.run(H.content(), "careful", level)
+		var r := H.autoplay("careful", level)
 		eq(r.errors, [], level)
 		eq(r.ending, "clean_triumph", "осторожная игра на уровне %s" % level)
-	eq(Autoplay.run(H.content(), "rush", "recruit").ending, "mole_arrested")
+	eq(H.autoplay("impatient", "recruit").ending, "mole_arrested")

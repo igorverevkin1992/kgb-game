@@ -26,13 +26,14 @@
 
 Отдельная сборка: `tools/export.sh vkplay` → `build/vkplay/GodShpionov.exe` и
 `build/vkplay-demo/GodShpionovDemo.exe` (пресеты «Windows VK Play», «Windows VK Play Demo», признак
-`vkplay`). Сборки собирает и CI — артефакты `GodShpionov-vkplay` и `GodShpionov-vkplay-demo`.
+`vkplay`; на время сборки добавляется признак `release` — без режима правки текстов и журнала плейтеста).
+Сборки собирает и CI — артефакты `GodShpionov-vkplay` и `GodShpionov-vkplay-demo`, когда задан ID эмуляции.
 
 VK Play поддерживает «Эмуляцию Steam»: сборка с GodotSteam работает и там — достижения и облачные
 сохранения идут через ту же библиотеку. Что сделать в кабинете разработчика VK Play:
 
 1. **ID эмуляции Steam** — вписать в `project.godot`, раздел `[vkplay]`, `emulation_id`. Скрипт сборки
-   положит его в `steam_appid.txt` рядом с .exe (пока 0 — кладётся 480 и печатается предупреждение).
+   положит его в `steam_appid.txt` рядом с .exe (пока 0 — сборка VK Play пропускается с предупреждением).
 2. **Достижения** — те же `id`, названия и описания из `content/achievements/steam.json`.
 3. **Облачные сохранения** — та же папка, что в Steam: `%APPDATA%\GodShpionov\saves`, `*.json`.
 4. **Страница полной игры** — её адрес в `project.godot`, `[vkplay]` → `store_url`: тогда в

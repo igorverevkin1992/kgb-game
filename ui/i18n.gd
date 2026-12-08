@@ -8,6 +8,8 @@ static var lang := "ru"
 ## Режим правки текстов: что откуда показано на экране (нормализованный текст → источник).
 static var track := false
 static var seen := {}
+## Ключи, которых нет в ru.json (игрок увидел бы имя ключа): сценарии интерфейса считают это провалом.
+static var missing := {}
 
 
 static func _load() -> void:
@@ -22,6 +24,9 @@ static func t(key: String, params := {}) -> String:
 	_load()
 	var tpl: String = (_en.get(key, "") if lang == "en" else "")
 	if tpl == "":
+		if not _dict.has(key) and not missing.has(key):
+			missing[key] = true
+			push_warning("[перевод] нет строки «%s» в i18n/ru.json" % key)
 		tpl = _dict.get(key, key)
 	for k in params:
 		tpl = tpl.replace("{%s}" % k, str(params[k]))

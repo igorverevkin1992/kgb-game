@@ -128,9 +128,10 @@ static func resolve_error(s: Dictionary, content: Dictionary, cable_id: String, 
 		return "Этот документ не требует резолюции"
 	if s.get("resolutions", {}).has(cable_id):
 		return "Резолюция уже наложена"
-	if option(cab, option_id).is_empty():
+	var o := option(cab, option_id)
+	if o.is_empty():
 		return "Выберите один из вариантов резолюции"
-	return ""
+	return Campaign.cost_error(s, content, int(o.get("effects", {}).get("fund_usd", 0)))
 
 
 # ——— Что следует из документа ———

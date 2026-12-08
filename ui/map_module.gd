@@ -111,7 +111,7 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 	if ops.is_empty():
 		panel.add_child(_note(T.t("map.noOps")))
 	else:
-		panel.add_child(_note(T.t("map.opExpense", {"usd": Fmt.usd(int(Game.content.balance.finance.op_expense_usd)), "fund": Fmt.usd(int(s.fund_usd))})))
+		panel.add_child(_note(T.t("map.opExpense", {"usd": Fmt.usd(int(Game.content.balance.finance.op_expense_usd)), "fund": Fmt.usd(maxi(0, Campaign.free_fund(s, Game.content)))})))
 	for op in ops:
 		var cur: bool = op.op_id == draft.op_id
 		var sched := _schedule_note(op)
@@ -147,7 +147,10 @@ static func _plan_panel(panel: VBoxContainer) -> void:
 		builder.add_child(_executor(draft))
 		var actions := Style.hbox(8)
 		var confirm := Style.button(T.t("sdr.plan.confirm"), "confirm-route", Style.PAPER, Color(0, 0, 0, 0.25), Style.PAPER, 13)
-		confirm.disabled = not analysis.blocking.is_empty()
+		var cost := Campaign.cost_error(s, Game.content, -int(Game.content.balance.finance.op_expense_usd))
+		confirm.disabled = not analysis.blocking.is_empty() or cost != ""
+		if cost != "":
+			builder.add_child(_note(cost))
 		confirm.pressed.connect(func():
 			var stops: Array = Game.map_draft.stops.duplicate()
 			var op_id: String = Game.map_draft.op_id

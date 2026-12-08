@@ -97,6 +97,8 @@ static func _item(id: String, text: String, action: Callable) -> Button:
 	b.add_theme_font_override("font", Style.form(true))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(420, 0)
+	# Заголовок шире колонки: без этого пункт растягивается на ширину заголовка и подсветка уходит под бумагу.
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.pressed.connect(action)
 	return b
 
