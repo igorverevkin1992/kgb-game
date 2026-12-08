@@ -2,7 +2,7 @@ extends SceneTree
 ## Сравнение вариантов баланса: автоигрок проходит кампанию всеми стратегиями на каждом
 ## варианте (базовый баланс + поправки) и печатает таблицу: концовка, шкалы в конце, «провисание»
 ## поздней кампании (недели 40+ с Доверием ≥ 95 и средняя наружка). Контент не меняется.
-## Запуск: tools/balance-variants.sh
+## Запуск: tools/balance-variants.sh [начало названия варианта…]
 
 ## Поправки: путь «раздел.ключ» в balance.json или «act3.fund_usd» — перевод Центра фазе.
 const VARIANTS := [
@@ -11,6 +11,7 @@ const VARIANTS := [
 	["Б · напряжённый финал", {"sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15}],
 	["В · мягче Рим", {"moscow_pressure.grace_weeks": 4, "moscow_pressure.per_week_without_goal": 3}],
 	["А+Б", {"act3.fund_usd": 65000, "sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15}],
+	["Б+В", {"sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15, "moscow_pressure.grace_weeks": 4, "moscow_pressure.per_week_without_goal": 3}],
 ]
 
 const LATE_WEEK := 40
@@ -19,7 +20,11 @@ const LATE_WEEK := 40
 func _init() -> void:
 	var base := ContentLoader.game_content()
 	var runs: Array = Autoplay.STRATEGIES + Autoplay.EXPLORERS.slice(0, 4)
+	# tools/balance-variants.sh «Б+В» — только варианты, чьё название начинается так.
+	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for v in VARIANTS:
+		if not only.is_empty() and not Array(only).any(func(x): return String(v[0]).begins_with(x)):
+			continue
 		var c := _patched(base, v[1])
 		print("━━ %s %s" % [v[0], JSON.stringify(v[1]) if not v[1].is_empty() else ""])
 		print("   %-14s %-22s %5s %6s %6s %6s %6s %6s %8s %7s" % ["стратегия", "концовка", "фаза", "Дов.", "наруж", "крот", "след", "давл.", "Дов≥95", "наруж40+"])

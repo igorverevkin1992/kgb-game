@@ -4,4 +4,4 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 G=$(tools/get-godot.sh)
-timeout 1200 "$G" --headless --path . --script res://tools/balance_variants.gd 2>&1 | grep -vE "^(Godot Engine|WARNING|   at:)|ObjectDB"
+timeout 1200 "$G" --headless --path . --script res://tools/balance_variants.gd -- "$@" 2>&1 | grep -vE "^(Godot Engine|WARNING|   at:)|ObjectDB"
