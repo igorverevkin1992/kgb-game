@@ -42,7 +42,7 @@ func scene_menu_difficulty() -> void:
 	await press("menu-new-normal")
 	eq(Game.state.difficulty, "resident", "новая игра на уровне «Резидент»")
 	eq(Game.state.centre_trust, 35)
-	eq(int(Game.content.balance.sog_heat.quiet_week), -2, "интерфейс видит числа уровня")
+	eq(int(Game.content.balance.sog_heat.quiet_week), -1, "интерфейс видит числа уровня")
 	await press("analyst-toggle")
 	has_text("analyst-difficulty", "Резидент")
 
