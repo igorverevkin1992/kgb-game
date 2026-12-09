@@ -165,3 +165,23 @@ func test_save_v4_migrates() -> void:
 	ok(r.ok)
 	eq(r.state.verified, {})
 	eq(r.state.requests, [])
+
+
+## Давление за невыполненную задачу фазы видно в предпросмотре доклада и совпадает с ночным.
+func test_goal_pressure_previewed() -> void:
+	var c := H.content()
+	var s := H.fresh()
+	var mp: Dictionary = c.balance.moscow_pressure
+	s.phase = "night"
+	s.week = int(Campaign.current_act_def(s, c).weeks.from) + int(mp.grace_weeks)
+	var fx := Cipher.report_effects(s, c, "truth")
+	eq(fx.goal_kind, "no_progress", "льготные недели прошли")
+	eq(fx.goal_pressure, int(mp.per_week_without_goal))
+	s.week -= 1
+	eq(Cipher.report_effects(s, c, "truth").goal_pressure, 0, "последняя льготная неделя")
+	# Четвёртая фаза: задача достижима только к полиграфу — Центр не торопит дольше.
+	var a4: Dictionary = c.campaign.acts.filter(func(a): return a.act == 4)[0]
+	s.act = 4
+	s.week = int(a4.weeks.from) + int(mp.grace_weeks)
+	eq(Campaign.goal_pressure(s, c).d, 0, "льготные недели четвёртой фазы длиннее")
+	eq(Campaign.goal_pressure(s, c).since, int(a4.weeks.from) + int(mp.grace_weeks) + int(a4.grace_extra_weeks))

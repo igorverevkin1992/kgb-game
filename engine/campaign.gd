@@ -1229,12 +1229,10 @@ static func _end_week(ctx: Dictionary, report: String, request := "") -> void:
 	if finish:
 		_add_risk(ctx, "moscow_pressure", mp.act_goal_reached, "act_goal_reached")
 		_emit(ctx, {"type": "act_completed", "act": s.act})
-	elif s.goal_reached:
-		pass
-	elif not act.is_empty() and s.week > Cipher.act_deadline(s, content):
-		_add_risk(ctx, "moscow_pressure", mp.per_week_overdue, "act_overdue")
-	elif not act.is_empty() and s.week - act.weeks.from + 1 > int(mp.grace_weeks):
-		_add_risk(ctx, "moscow_pressure", mp.per_week_without_goal, "no_progress")
+	else:
+		var gp := goal_pressure(s, content)
+		if gp.d != 0:
+			_add_risk(ctx, "moscow_pressure", gp.d, gp.kind)
 
 	_agents_night(ctx)
 	_add_risk(ctx, "sog_heat", Decisions.weekly_sog(s, content), "operational_game")
@@ -1585,6 +1583,26 @@ static func clue_by_id(content: Dictionary, id: String) -> Dictionary:
 static var _cable_src = null
 static var _cable_n := -1
 static var _cable_idx := {}
+
+
+## Давление Центра за невыполненную задачу фазы этой ночью (то же число — в предпросмотре доклада):
+## kind — act_overdue (срок вышел), no_progress (льготные недели прошли) или "" (Центр не торопит);
+## since — первая неделя, с которой Центр ждёт результата. Льготные недели — balance.moscow_pressure.grace_weeks
+## плюс grace_extra_weeks фазы: пока задача по сюжету ещё недостижима (полиграф, отъезд), Центр не торопит.
+static func goal_pressure(s: Dictionary, content: Dictionary) -> Dictionary:
+	var act := current_act_def(s, content)
+	var mp: Dictionary = content.balance.moscow_pressure
+	var out := {"d": 0, "kind": "", "since": 0}
+	if act.is_empty() or s.goal_reached:
+		return out
+	out.since = int(act.weeks.from) + int(mp.grace_weeks) + int(act.get("grace_extra_weeks", 0))
+	if s.week > Cipher.act_deadline(s, content):
+		out.d = int(mp.per_week_overdue)
+		out.kind = "act_overdue"
+	elif s.week >= out.since:
+		out.d = int(mp.per_week_without_goal)
+		out.kind = "no_progress"
+	return out
 
 
 static func cable_by_id(content: Dictionary, id: String) -> Dictionary:

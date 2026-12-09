@@ -10,8 +10,9 @@ const VARIANTS := [
 	["А · деньги 3-й фазы", {"act3.fund_usd": 65000}],
 	["Б · напряжённый финал", {"sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15}],
 	["В · мягче Рим", {"moscow_pressure.grace_weeks": 4, "moscow_pressure.per_week_without_goal": 3}],
-	["А+Б", {"act3.fund_usd": 65000, "sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15}],
-	["Б+В", {"sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15, "moscow_pressure.grace_weeks": 4, "moscow_pressure.per_week_without_goal": 3}],
+	["Г · льготы 4–5 фаз", {"act4.grace_extra_weeks": 11, "act5.grace_extra_weeks": 5}],
+	["Б′+Г (честный доклад +1)", {"sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "moscow_pressure.act_goal_reached": -15, "act4.grace_extra_weeks": 11, "act5.grace_extra_weeks": 5}],
+	["Б+Г", {"sog_heat.quiet_week": -2, "centre_trust.report_embellished": 4, "centre_trust.report_truth": 0, "moscow_pressure.act_goal_reached": -15, "act4.grace_extra_weeks": 11, "act5.grace_extra_weeks": 5}],
 ]
 
 const LATE_WEEK := 40

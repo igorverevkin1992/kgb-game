@@ -425,6 +425,15 @@ static func _summary(s: Dictionary, report: String, w: float) -> Control:
 	v.add_child(Style.para(T.t("cipher.effects", {"trust": Fmt.signed(fx.trust), "pressure": Fmt.signed(fx.pressure)}), w, Style.mono(), 14, Style.INK))
 	if int(fx.get("overdue_tasks", 0)) > 0:
 		v.add_child(Style.para(T.t("cipher.overdueTasks", {"n": fx.overdue_tasks}), w, Style.mono(), 13, Style.STAMP_RED))
+	# Давление за невыполненную задачу фазы — от доклада не зависит, но приходит этой же ночью.
+	if int(fx.get("goal_pressure", 0)) != 0:
+		var gl := Style.para(T.t("cipher.goal." + String(fx.goal_kind), {"d": Fmt.signed(fx.goal_pressure), "week": fx.goal_since}), w, Style.mono(), 13, Style.STAMP_RED)
+		gl.name = "report-goal-pressure"
+		v.add_child(gl)
+	elif int(fx.get("goal_since", 0)) > int(s.week):
+		var gq := Style.para(T.t("cipher.goal.grace", {"week": fx.goal_since}), w, Style.mono(), 13, Style.INK)
+		gq.name = "report-goal-grace"
+		v.add_child(gq)
 	if fx.lie:
 		v.add_child(Style.para(T.t("cipher.lieRisk", {
 			"week": fx.check_week, "pct": int(round(fx.lie_chance * 100)),
